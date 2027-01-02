@@ -290,25 +290,23 @@ project.
 
 ## Who has access to a project
 
-A project is for its owner, and for the users to whom the owner gave an access. The server
-can hold that, and it does not do so yet. **Every project is open today.** Every user has
-the rights of the owner in each of them.
+A project is private. It is for its owner, and for the users to whom the owner gave an
+access.
 
-- `projects_are_private` in `shared/places.py` says which of the two holds. It is a
-  constant in the code and no setting.
+- `projects_are_private` in `shared/places.py` says so. It is a constant in the code and no
+  setting. With it turned off, every user has the rights of the owner in every project, and
+  `access` says `owner` to every user.
 - An access is to read the project, or to write in it. Who writes can read, and lets the
   agents there work. The owner alone changes the project itself.
 - An administrator has no more than others. Who has no access gets the answer of a project
   that is not there.
 - A project says in `access` what the one who asks has there: `owner`, `write` or `read`.
-  `shared` says whether anybody has an access beside the owner. While every project is open,
-  `access` is `owner` for every user.
+  `shared` says whether anybody has an access beside the owner.
 - The table `project_members` holds one row for each project and user who has an access.
   `project_changes` keeps who gave, changed or ended one, with the name of the user.
 - Two modules ask whether projects are private. `access_at` in `domain/rights.py` says what
   a user has at one project, and `data/storage/project_access.py` says it for a list.
-- To share a project and to hand it over takes its real owner, also while every project is
-  open.
+- To share a project and to hand it over takes its real owner, also with the switch off.
 - When an access to a project ends, every live connection of its user closes with the code
   1000. The web interface joins again and loads what it shows anew. A run that the user no
   longer sees then closes with 4404. No news could tell the page, since a user gets none of
@@ -320,9 +318,9 @@ the rights of the owner in each of them.
 | `PUT /api/projects/{id}/members/{user_id}` | gives a user access. `access` is `read`. The server refuses `write` with 422 so far. |
 | `DELETE /api/projects/{id}/members/{user_id}` | ends the access of a user |
 
-Everybody with access reads the list, and gets 403 for the other two. While every project is
-open that is every user but the owner. In all else the three are like those about
-[a chat](#who-has-access-to-a-chat). A project in the archive can be shared too.
+Everybody with access reads the list, and gets 403 for the other two. In all else the three
+are like those about [a chat](#who-has-access-to-a-chat). A project in the archive can be
+shared too.
 
 ## The archive
 
@@ -1102,7 +1100,8 @@ then on, with the same id, the same title and all its runs. There is no way back
 
 ### Who has access to a chat
 
-A chat is for its owner, and for the users to whom the owner gave an access.
+A chat is private. It is for its owner, and for the users to whom the owner gave an
+access. `projects_are_private` says nothing about a chat.
 
 - An access is to read the chat, or to write in it. Who writes can read too, enters the
   next text, stops a run and ends a pause of the agent. That counts for the runs of the
@@ -1510,12 +1509,12 @@ fails. The server refuses such a path with 403 and writes an error into its log.
   path, also when that is the id of a thread, a run, an agent, a point or a file. It gives
   the owner and the access of the one who asks along. A file that waits for its text is for
   the one who sent it.
-- While [every project is open](#who-has-access-to-a-project), every user has the three in
-  every project. No chat is open in that way.
+- A project is [private until its owner shares it](#who-has-access-to-a-project), and so is
+  [a chat](#who-has-access-to-a-chat).
 - A list over several projects needs `SIGN_IN` alone. `data/storage/project_access.py`
   says what of it its reader gets.
-- To share a project and to hand it over takes its real owner, also while every user has
-  `OWN` in it. The domain asks for that in `is_owner`.
+- To share a project and to hand it over takes its real owner, also with the switch off,
+  when every user has `OWN` in it. The domain asks for that in `is_owner`.
 - A user who does not see the project or the chat gets 404, in the same words as for an id
   that nothing has. `domain/rights.py` tells that apart from a user who sees it and may not
   do this, which is 403.
