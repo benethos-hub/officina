@@ -4,6 +4,7 @@ import type { ResultNotThere } from "../api/types";
 import { Ask } from "../blocks/Ask";
 import { HintedButton, HintedButtons } from "../blocks/Button";
 import { bringIn, leaveResult } from "../live/threads";
+import { useMay } from "./access";
 import { projectAddress, threadAddress } from "./address";
 import { onLeaving, wayOnceMore, wordsOfMissing } from "./result";
 import { useSending } from "./sending";
@@ -19,6 +20,7 @@ export function MissingResult({ one }: { one: ResultNotThere }) {
   // The entry goes away when the server says that it does not wait any more.
   const [sent, setSent] = useState(false);
   const { sending, failed, send } = useSending();
+  const mayAct = useMay("operate");
   const result = { state: one.result_state, reason: one.reason };
   const words = wordsOfMissing(result, one.git_server);
   const way = wayOnceMore(result, one.git_server);
@@ -50,26 +52,28 @@ export function MissingResult({ one }: { one: ResultNotThere }) {
       </h3>
       <p>{words.long}</p>
       {one.said !== null && <AgentSays said={one.said} />}
-      <HintedButtons>
-        <HintedButton
-          disabled={sending || sent}
-          onClick={() => {
-            decide(bringIn);
-          }}
-          hint={way.follows}
-        >
-          {way.button}
-        </HintedButton>
-        <HintedButton
-          disabled={sending || sent}
-          onClick={() => {
-            decide(leaveResult);
-          }}
-          hint={onLeaving(one.git_server)}
-        >
-          Leave it on its branch
-        </HintedButton>
-      </HintedButtons>
+      {mayAct && (
+        <HintedButtons>
+          <HintedButton
+            disabled={sending || sent}
+            onClick={() => {
+              decide(bringIn);
+            }}
+            hint={way.follows}
+          >
+            {way.button}
+          </HintedButton>
+          <HintedButton
+            disabled={sending || sent}
+            onClick={() => {
+              decide(leaveResult);
+            }}
+            hint={onLeaving(one.git_server)}
+          >
+            Leave it on its branch
+          </HintedButton>
+        </HintedButtons>
+      )}
       {failed !== null && <p role="alert">{failed}</p>}
     </Ask>
   );

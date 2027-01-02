@@ -30,6 +30,8 @@ let server: FakeServer;
 
 beforeEach(() => {
   server = new FakeServer();
+  // The acts of a run are those of its project, so the server gives it.
+  server.gives.set("/api/projects/parking", aProject("parking"));
 });
 
 afterEach(() => {

@@ -24,6 +24,7 @@ import {
   useWaitingIn,
 } from "../live/waiting";
 import type { Waiting } from "../live/waiting";
+import { AccessTo, May, OnlyReading, useMay } from "./access";
 import { outsideAddress, threadAddress, threadsAddress } from "./address";
 import { ConsoleTurn } from "./ConsoleTurn";
 import { FoldConsole } from "./FoldConsole";
@@ -50,17 +51,19 @@ export function ConsoleView({ projectId }: { projectId: string }) {
   if (unknown) return <Unknown what="project" />;
   if (project === null) return null;
   return (
-    <Page>
-      <ProjectHead project={project} open="console" />
-      <Loading unknown={noThreads} />
-      {threads !== null && console !== undefined && (
-        <Known
-          project={project}
-          console={console}
-          threads={threads.filter((one) => one.kind === "work")}
-        />
-      )}
-    </Page>
+    <AccessTo at={project}>
+      <Page>
+        <ProjectHead project={project} open="console" />
+        <Loading unknown={noThreads} />
+        {threads !== null && console !== undefined && (
+          <Known
+            project={project}
+            console={console}
+            threads={threads.filter((one) => one.kind === "work")}
+          />
+        )}
+      </Page>
+    </AccessTo>
   );
 }
 
@@ -81,6 +84,7 @@ function Known({ project, console, threads }: KnownProps) {
   // The line of the console itself stands above the field in any case.
   const others = waiting.filter((one) => !isLine(one) || one.thread_id !== console.id);
   const done = useDoneLast();
+  const mayAct = useMay("operate");
   const toFold = runsToFold(runs ?? []);
 
   function noteOn(one: Waiting): string | undefined {
@@ -100,7 +104,7 @@ function Known({ project, console, threads }: KnownProps) {
           {runs?.length === 0 && (
             <None>
               Nothing was said yet.
-              {project.archived_at == null && " Tell the coordinator a goal."}
+              {mayAct && project.archived_at == null && " Tell the coordinator a goal."}
             </None>
           )}
           <LongList soFar={soFar} shown={shown.length} of={runs?.length ?? 0} upwards>
@@ -119,7 +123,7 @@ function Known({ project, console, threads }: KnownProps) {
             <FoldConsole projectId={project.id} runs={toFold} />
           )}
         </History>
-        {(others.length > 0 || done !== null) && (
+        {mayAct && (others.length > 0 || done !== null) && (
           <Pinned label="Waiting for you">
             <LastAct />
             {others.map((one) => (
@@ -133,12 +137,14 @@ function Known({ project, console, threads }: KnownProps) {
           </Pinned>
         )}
         {project.archived_at == null ? (
-          <ToCoordinator
-            id={console.id}
-            projectId={project.id}
-            text={text}
-            setText={setText}
-          />
+          <May act="operate" otherwise={<OnlyReading />}>
+            <ToCoordinator
+              id={console.id}
+              projectId={project.id}
+              text={text}
+              setText={setText}
+            />
+          </May>
         ) : (
           <NoField>The project is archived. It takes no task.</NoField>
         )}

@@ -6,6 +6,7 @@ import { usePinnedCharacters } from "../live/memory";
 import { isNote } from "../live/notes";
 import { usePoint } from "../live/points";
 import { usePointsWaiting } from "../live/waiting";
+import { useMay } from "./access";
 import { OVERVIEW, memoryAddress, projectAddress } from "./address";
 import { EntryChip, waitsForPerson } from "./EntryChip";
 import { LastAct } from "./LastAct";
@@ -70,11 +71,15 @@ function nameOfEntry(entry: Point): string {
 }
 
 function KnownNote({ note, project }: { note: Point; project: Project }) {
+  const mayChange = useMay("own");
+  const inUse = mayChange
+    ? "Only the coordinator and you read it. It keeps it for its later runs."
+    : "No agent but the coordinator reads it. It keeps it for its later runs.";
   return (
     <>
       <p className="hint onpage">
         {note.state === "in_use"
-          ? "Only the coordinator and you read it. It keeps it for its later runs."
+          ? inUse
           : "It was taken back. The coordinator does not get it any more."}
       </p>
       <Unfolds label="The note">
@@ -92,15 +97,16 @@ interface KnownProps {
 }
 
 function Known({ entry, project, pinned }: KnownProps) {
+  const mayDecide = useMay("own");
   const cards = usePointsWaiting(project.id).filter((one) =>
     one.points.some(({ id }) => id === entry.id),
   );
-  if (waitsForPerson(entry, project)) {
+  if (mayDecide && waitsForPerson(entry, project)) {
     return cards.map((one) => <OnPoints key={nameOf(one)} question={one} inProject />);
   }
   return (
     <>
-      <p className="hint onpage">{sayState(entry, project)}</p>
+      <p className="hint onpage">{sayState(entry, project, mayDecide)}</p>
       <Unfolds label="The entry">
         <MemoryEntry entry={entry} project={project} pinned={pinned} open />
       </Unfolds>
@@ -109,7 +115,7 @@ function Known({ entry, project, pinned }: KnownProps) {
 }
 
 /** What it means for the agents that an entry stands as it does. */
-function sayState(entry: Point, project: Project): string {
+function sayState(entry: Point, project: Project, mayDecide: boolean): string {
   const { state, pinned, found_by: who } = entry;
   switch (state) {
     case "in_use":
@@ -117,9 +123,10 @@ function sayState(entry: Point, project: Project): string {
         ? "It goes along with every task. An agent gets it whole when it begins, if it reads the memory of the project."
         : "The agents of every thread can look it up. They find it by its words.";
     case "offered":
-      return project.archived_at == null
+      if (project.archived_at != null) return "Nobody has decided on it.";
+      return mayDecide
         ? "Nobody has decided on it yet. The coordinator does so in its next run, unless you do it before."
-        : "Nobody has decided on it.";
+        : "Nobody has decided on it yet.";
     case "left_out":
       return who === null || isOfConsole(entry)
         ? "It was left out. No agent reads it."

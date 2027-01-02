@@ -6,6 +6,7 @@ import { Card, Fact, Facts } from "../blocks/Card";
 import { Form, Input } from "../blocks/Form";
 import { Page, Section, Sheet } from "../blocks/Page";
 import { changeProject, useProject } from "../live/projects";
+import { AccessTo, useMay } from "./access";
 import { ArchiveCard } from "./ArchiveCard";
 import { CoordinatorCard } from "./CoordinatorCard";
 import { DownloadCard } from "./DownloadCard";
@@ -21,19 +22,21 @@ export function SettingsView({ projectId }: { projectId: string }) {
   if (unknown) return <Unknown what="project" />;
   if (project === null) return null;
   return (
-    <Page>
-      <ProjectHead project={project} open="settings" />
-      <Sheet slim>
-        <Section title="Settings of the project" bare>
-          <About project={project} />
-          <OwnerCard project={project} />
-          <CoordinatorCard project={project} />
-          <RepositoryCard project={project} />
-          <DownloadCard project={project} />
-          <ArchiveCard project={project} />
-        </Section>
-      </Sheet>
-    </Page>
+    <AccessTo at={project}>
+      <Page>
+        <ProjectHead project={project} open="settings" />
+        <Sheet slim>
+          <Section title="Settings of the project" bare>
+            <About project={project} />
+            <OwnerCard project={project} />
+            <CoordinatorCard project={project} />
+            <RepositoryCard project={project} />
+            <DownloadCard project={project} />
+            <ArchiveCard project={project} />
+          </Section>
+        </Sheet>
+      </Page>
+    </AccessTo>
   );
 }
 
@@ -41,6 +44,7 @@ export function SettingsView({ projectId }: { projectId: string }) {
 function About({ project }: { project: Project }) {
   const [draft, setDraft] = useState<string | null>(null);
   const { sending, failed, send } = useSending();
+  const mayChange = useMay("own");
 
   function keep() {
     void send(async () => {
@@ -53,6 +57,7 @@ function About({ project }: { project: Project }) {
     <Card
       title="Project"
       tools={
+        mayChange &&
         draft === null && (
           <Button
             small

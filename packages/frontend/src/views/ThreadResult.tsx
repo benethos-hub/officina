@@ -11,6 +11,7 @@ import { Chip } from "../blocks/Chip";
 import { Fold } from "../blocks/Fold";
 import { Link, LinkOutside } from "../blocks/Link";
 import { bringIn } from "../live/threads";
+import { useMay } from "./access";
 import { runAddress } from "./address";
 import { Commit } from "./Commit";
 import { showHidden } from "./hidden";
@@ -202,6 +203,8 @@ interface AskProps {
 /** The button that brings the result in, for the first time or once more. */
 function Ask({ threadId, button, follows }: AskProps) {
   const { sending, failed, send } = useSending();
+  // The button and what follows from it.
+  if (!useMay("operate")) return null;
   return (
     <>
       <Button

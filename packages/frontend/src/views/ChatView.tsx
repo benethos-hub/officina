@@ -9,6 +9,7 @@ import { PageHead } from "../blocks/PageHead";
 import { TextField } from "../blocks/TextField";
 import { MAX_TEXT, beginChat, useChat, writeInChat } from "../live/chats";
 import { useThread } from "../live/threads";
+import { AccessTo, May, MayDoAll, OnlyReading } from "./access";
 import { CHATS, OVERVIEW, chatAddress, threadAddress } from "./address";
 import { ChatTurn, Folded } from "./ChatTurn";
 import { useFilesOfText } from "./heldFiles";
@@ -27,7 +28,7 @@ export function ChatView({ chatId }: { chatId: string | null }) {
   if (chatId !== null && unknown) return <Gone id={chatId} />;
   if (chatId !== null && chat === null) return null;
   const title = chat?.title ?? "New chat";
-  return (
+  const page = (
     <Page>
       <PageHead
         steps={[
@@ -38,7 +39,7 @@ export function ChatView({ chatId }: { chatId: string | null }) {
         title={title}
       >
         {chat !== null && (
-          <>
+          <May act="own">
             <Button
               aria-expanded={asked === "rename"}
               onClick={() => {
@@ -55,7 +56,7 @@ export function ChatView({ chatId }: { chatId: string | null }) {
             >
               Continue in a project
             </Button>
-          </>
+          </May>
         )}
       </PageHead>
       <Talk>
@@ -87,10 +88,15 @@ export function ChatView({ chatId }: { chatId: string | null }) {
             />
           </Pinned>
         )}
-        <ToAgent chat={chat} text={text} setText={setText} />
+        <May act="operate" otherwise={<OnlyReading />}>
+          <ToAgent chat={chat} text={text} setText={setText} />
+        </May>
       </Talk>
     </Page>
   );
+  // A chat that begins with this text is nobody's yet.
+  if (chat === null) return <MayDoAll>{page}</MayDoAll>;
+  return <AccessTo at={chat}>{page}</AccessTo>;
 }
 
 interface TurnsProps {

@@ -5,6 +5,7 @@ import { Button, Buttons } from "../blocks/Button";
 import { Card, Fact, Facts } from "../blocks/Card";
 import { Area, Check, Form, Input, Select } from "../blocks/Form";
 import { changeProject } from "../live/projects";
+import { useMay } from "./access";
 import { HEARS_WHEN } from "./ValueFields";
 import { useSending } from "./sending";
 
@@ -20,10 +21,12 @@ const MODES_OF_MEMORY = (["manual", "auto"] as const).map((one) => [one, WHO[one
 /** How the project works with its coordinator, with a way to change it. */
 export function CoordinatorCard({ project }: { project: Project }) {
   const [changing, setChanging] = useState(false);
+  const mayChange = useMay("own");
   return (
     <Card
       title="Coordinator and threads"
       tools={
+        mayChange &&
         !changing && (
           <Button
             small

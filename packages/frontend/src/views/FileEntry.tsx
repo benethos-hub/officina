@@ -7,6 +7,7 @@ import { Button, DownloadButton } from "../blocks/Button";
 import { Link } from "../blocks/Link";
 import { Entry } from "../blocks/Rows";
 import { addressesOf, contentAddress, removeFile, useVersions } from "../live/files";
+import { useMay } from "./access";
 import { runAddress, threadAddress } from "./address";
 import { sayWhatStays } from "./copies";
 import { previewOf, sayKind } from "./fileKind";
@@ -33,6 +34,7 @@ export function FileEntry({ projectId, file }: Props) {
   const [open, setOpen] = useState<Open>(null);
   // The version that a person looks at in a window.
   const [shown, setShown] = useState<ProjectFile | null>(null);
+  const mayChange = useMay("own");
   const flip = (one: Open) => {
     setOpen(open === one ? null : one);
   };
@@ -65,26 +67,30 @@ export function FileEntry({ projectId, file }: Props) {
               All versions
             </Button>
           )}
-          <Button
-            small
-            aria-label={`New version of ${file.name}`}
-            aria-expanded={open === "adding"}
-            onClick={() => {
-              flip("adding");
-            }}
-          >
-            New version
-          </Button>
-          <Button
-            small
-            aria-label={`Remove ${file.name}`}
-            aria-expanded={open === "removing"}
-            onClick={() => {
-              flip("removing");
-            }}
-          >
-            Remove
-          </Button>
+          {mayChange && (
+            <>
+              <Button
+                small
+                aria-label={`New version of ${file.name}`}
+                aria-expanded={open === "adding"}
+                onClick={() => {
+                  flip("adding");
+                }}
+              >
+                New version
+              </Button>
+              <Button
+                small
+                aria-label={`Remove ${file.name}`}
+                aria-expanded={open === "removing"}
+                onClick={() => {
+                  flip("removing");
+                }}
+              >
+                Remove
+              </Button>
+            </>
+          )}
         </>
       }
     >

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Button } from "../blocks/Button";
 import { askToFold } from "../live/compaction";
 import type { ToFold } from "../live/compaction";
+import { useMay } from "./access";
 import { KeepForm } from "./KeepForm";
 import "./compact.css";
 import "./turn.css";
@@ -13,6 +14,8 @@ import "./turn.css";
  */
 export function FoldConsole({ projectId, runs }: { projectId: string; runs: ToFold }) {
   const [asking, setAsking] = useState(false);
+  // The line says what is not summed up and offers to do it.
+  if (!useMay("operate")) return null;
   const { from, to } = runs;
   const left =
     from === to ? `Run ${String(from)} is` : `Runs ${String(from)} to ${String(to)} are`;
