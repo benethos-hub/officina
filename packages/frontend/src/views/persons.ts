@@ -2,7 +2,7 @@ import type { NamedUser } from "../api/types";
 import { useUser } from "../live/session";
 import { showHidden } from "./hidden";
 
-/** The user at something that was done. An earlier version of the server leaves it out. */
+/** The user at something that was done. Undefined where no step of an entry names one. */
 export type Doer = NamedUser | null | undefined;
 
 export interface Persons {

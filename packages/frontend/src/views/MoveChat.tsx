@@ -70,7 +70,7 @@ function Where({ chat, projects, cancel }: Props & { projects: Project[] }) {
   const to = way ?? (projects.length === 0 ? "new" : "there");
   const target =
     to === "there" ? (projects.find((one) => one.id === picked) ?? projects[0]) : undefined;
-  const files = chat.runs.reduce((count, run) => count + (run.attachments?.length ?? 0), 0);
+  const files = chat.runs.reduce((count, run) => count + run.attachments.length, 0);
   const why = whyNot(chat);
 
   const server = to === "new" && repository.kind === "server";

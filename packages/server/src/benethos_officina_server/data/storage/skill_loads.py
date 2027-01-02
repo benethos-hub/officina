@@ -4,12 +4,19 @@ from __future__ import annotations
 
 from collections.abc import Collection
 from typing import Any
+from uuid import UUID
 
 from sqlalchemy import Row, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
+from benethos_officina_server.data.storage.chats import seen_by
+from benethos_officina_server.data.storage.project_access import in_readable
 from benethos_officina_server.data.storage.tables.columns import by_key
-from benethos_officina_server.data.storage.tables.threads import events
+from benethos_officina_server.data.storage.tables.threads import (
+    events,
+    runs,
+    threads,
+)
 from benethos_officina_server.shared.skill_loads import SkillLoad
 
 _KIND = "skill_load_ended"
@@ -19,16 +26,25 @@ class SkillLoadTable:
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
 
-    async def newest(self, skills: Collection[str]) -> dict[str, SkillLoad]:
-        """Return the newest load of each of these skills that was loaded."""
+    async def newest(
+        self, skills: Collection[str], *, by: UUID
+    ) -> dict[str, SkillLoad]:
+        """Return the newest load of each of these skills that was loaded.
+
+        It is one of a run that the user sees, in a project that the user reads.
+        """
         found = {}
         # Each finds its row in an index, however often a skill was loaded.
         for skill in skills:
             query = (
                 select(*by_key(*events.c))
+                .join(runs, runs.c.id == events.c.run_id)
+                .join(threads, threads.c.id == runs.c.thread_id)
                 .where(
                     events.c.kind == _KIND,
                     events.c.data["skill"].astext == skill,
+                    seen_by(by),
+                    in_readable(by, threads.c.project_id),
                 )
                 .order_by(events.c.position.desc())
                 .limit(1)

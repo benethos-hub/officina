@@ -283,12 +283,12 @@ function notTakenAfter(run: string, left: boolean, project: Project): Words {
 /**
  * The words for the result of a thread, or null where there is nothing to say. An
  * open thread has a result only when it stayed out. One that was opened again has the
- * result of before. A server of an earlier version leaves the result out.
+ * result of before.
  */
 export function wordsOf(thread: Ended, project: Project): Words | null {
   const { result, left } = thread;
   // A project without a repository has no start that could hold the work.
-  if (project.repository === null || result === undefined) return null;
+  if (project.repository === null) return null;
   const upTo = takenUpTo(thread);
   const run = `run ${String(upTo)}`;
   if (result === null) return upTo > 0 ? goesOnAfter(run) : null;
@@ -402,7 +402,7 @@ function wayToGitServer(result: ResultOfThread | null, at: GitServer): Way | nul
 
 /** What a person can do about the result of a thread, or null where nothing is left. */
 export function wayIn({ state, result, left }: Ended, project: Project): Way | null {
-  if (project.archived_at != null || !left || result === undefined) return null;
+  if (project.archived_at != null || !left) return null;
   const at = requestsAt(project);
   if (at !== null) return wayToGitServer(result, at);
   if (!movesStart(project) || result === null) return null;

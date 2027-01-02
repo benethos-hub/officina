@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.states import ThreadKind, ThreadState
 from benethos_officina_server.data.storage.chats import seen_by
+from benethos_officina_server.data.storage.project_access import in_readable
 from benethos_officina_server.data.storage.projects import PROJECTS, project_of
 from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.data.storage.tables.threads import threads
@@ -25,20 +26,24 @@ class SearchTable:
     def __init__(self, connection: AsyncConnection) -> None:
         self._connection = connection
 
-    async def projects(self, text: str, most: int) -> list[Project]:
-        """Return at most so many projects, in the order of their names."""
+    async def projects(self, text: str, most: int, by: UUID) -> list[Project]:
+        """Return at most so many projects that a user reads, in the order of names."""
         fields = (projects.c.name, projects.c.description)
         rows = await self._connection.execute(
             PROJECTS.where(
-                or_(*(one.icontains(text, autoescape=True) for one in fields))
+                or_(*(one.icontains(text, autoescape=True) for one in fields)),
+                in_readable(by, projects.c.id),
             )
             .order_by(_ARCHIVED, projects.c.name, projects.c.created_at)
             .limit(most)
         )
         return [project_of(row) for row in rows]
 
-    async def threads(self, text: str, most: int) -> list[ThreadHit]:
-        """Return at most so many threads for work, the one opened last first."""
+    async def threads(self, text: str, most: int, by: UUID) -> list[ThreadHit]:
+        """Return at most so many threads for work, the one opened last first.
+
+        They are those of the projects that a user reads.
+        """
         rows = await self._connection.execute(
             select(
                 threads.c.id,
@@ -50,6 +55,7 @@ class SearchTable:
             )
             .join(projects, projects.c.id == threads.c.project_id)
             .where(threads.c.kind == ThreadKind.WORK)
+            .where(in_readable(by, threads.c.project_id))
             .where(threads.c.title.icontains(text, autoescape=True))
             .order_by(_ARCHIVED, threads.c.opened_at.desc(), threads.c.id)
             .limit(most)
@@ -59,7 +65,7 @@ class SearchTable:
             for row in rows
         ]
 
-    async def chats(self, text: str, most: int, by: UUID | None) -> list[ChatHit]:
+    async def chats(self, text: str, most: int, by: UUID) -> list[ChatHit]:
         """Return at most so many chats that a user sees, the one opened last first."""
         rows = await self._connection.execute(
             select(threads.c.id, threads.c.title)

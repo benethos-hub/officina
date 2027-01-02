@@ -65,7 +65,7 @@ function usePut(entry: Point) {
 function WhileInUse({ entry, project, pinned, change }: Omit<Props, "against">) {
   const { busy, put, refusal } = usePut(entry);
   const size = entry.characters ?? 0;
-  const free = Math.max(0, (project.pinned_size ?? 0) - pinned);
+  const free = Math.max(0, project.pinned_size - pinned);
   const fits = entry.pinned || size <= free;
   const pin = entry.pinned
     ? { name: "Take the pin off", done: "It no longer goes along with every task." }

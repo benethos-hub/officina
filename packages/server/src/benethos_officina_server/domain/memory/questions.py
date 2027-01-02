@@ -51,10 +51,15 @@ class PointQuestions:
     def __init__(self, database: Database) -> None:
         self._database = database
 
-    async def every(self, project_id: UUID | None = None) -> list[PointQuestion]:
-        """Return all questions or those of a project, the oldest first."""
+    async def every(
+        self, project_id: UUID | None = None, *, by: UUID
+    ) -> list[PointQuestion]:
+        """Return all questions or those of a project, the oldest first.
+
+        They come from the projects that the user ``by`` reads.
+        """
         async with self._database.transaction() as data:
-            points = await data.points.for_person(project_id)
+            points = await data.points.for_person(project_id, by=by)
             origins = await data.points.origins_of(points)
             together: dict[tuple[object, ...], list[Point]] = {}
             for one in points:

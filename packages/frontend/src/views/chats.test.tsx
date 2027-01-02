@@ -84,13 +84,15 @@ test("the bar marks the list of the chats when it is open", async () => {
   expect(bar().getByRole("link", { name: TABLE.title }).getAttribute("aria-current")).toBeNull();
 });
 
-test("a server that knows no chats shows nothing of them", async () => {
+test("a list of chats that cannot be loaded is said in the bar and on the overview", async () => {
+  server.gives.delete(PATH);
   await open(OVERVIEW);
-  expect(bar().queryByRole("region", { name: "Chats" })).toBeNull();
-  expect(page().queryByRole("link", { name: "New chat" })).toBeNull();
-  expect(page().queryByRole("heading", { name: "Recent chats" })).toBeNull();
+  const inBar = within(bar().getByRole("region", { name: "Chats" }));
+  expect(inBar.getByRole("alert").textContent).toContain("could not be loaded");
+  expect(inBar.getByRole("link", { name: "All chats" })).toBeTruthy();
   expect(page().getByRole("alert").textContent).toContain("could not be loaded");
-  expect(page().getByRole("button", { name: "New project" })).toBeTruthy();
+  expect(page().queryByRole("heading", { name: "Recent chats" })).toBeNull();
+  expect(page().getByRole("link", { name: "New chat" }).getAttribute("href")).toBe(NEW_CHAT);
 });
 
 test("the overview shows the newest chats and the way to a new one", async () => {

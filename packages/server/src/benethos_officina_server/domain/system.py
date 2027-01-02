@@ -97,10 +97,11 @@ class System:
                 await data.settings_for_all.keep(settings, by)
             return await data.settings_for_all.read()
 
-    async def standing(self) -> Standing:
+    async def standing(self, *, by: UUID) -> Standing:
+        """Say how the server stands, with the projects that the user ``by`` reads."""
         workers = self._workers.there()
         async with self._database.transaction() as data:
-            projects = await data.projects.every(archived=False)
+            projects = await data.projects.every(by=by, archived=False)
         lacks = None
         if self._workers.has_heard_all:
             lacks = _lacks([one.sign for one in workers], self.catalog, projects)

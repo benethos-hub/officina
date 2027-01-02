@@ -39,7 +39,7 @@ export function useLoadedProjects(): Loaded<Project[]> {
 export function useProjectList(
   state: ProjectInList["standing"] | null,
   text: string,
-): ProjectList | null {
+): Loaded<ProjectList> {
   const asked = new URLSearchParams();
   if (state !== null) asked.set("state", state);
   if (text !== "") asked.set("text", text);
@@ -48,7 +48,7 @@ export function useProjectList(
   return useLoaded<ProjectList>(
     `/api/overview/projects${query === "" ? "" : `?${query}`}`,
     () => true,
-  ).data;
+  );
 }
 
 export function useProject(id: string): Loaded<Project> {

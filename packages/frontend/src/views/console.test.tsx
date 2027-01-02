@@ -146,6 +146,7 @@ async function press(name: string) {
 
 function aNotice(changes: Partial<Notice> = {}): Notice {
   return {
+    files: [],
     thread_id: "cars",
     thread: "Count cars",
     opened_by: "coordinator",
@@ -278,14 +279,10 @@ test("the summary of a run can be opened, and a missing one changes nothing", as
   give([
     aRunOf("talk", 1, { state: "finished", answer: "I look.", summary }),
     aRunOf("talk", 2, { state: "finished", answer: "Nine.", summary: null }),
-    // A server that is older than the page does not know the field.
-    aRunOf("talk", 3, { state: "finished", answer: "Ten." }),
   ]);
   await open();
   expect(turn(1).getByText(summary).closest("details")).toBeTruthy();
-  for (const place of [2, 3]) {
-    expect(turn(place).queryByText(/later runs know/)).toBeNull();
-  }
+  expect(turn(2).queryByText(/later runs know/)).toBeNull();
 });
 
 test("a fold is a mark across the talk with the summary of the conversation", async () => {
@@ -584,12 +581,7 @@ test("a run that was stopped before its agent began is nothing to sum up", async
 
 test("a console offers no fold where nobody could make one", async () => {
   const ask = { name: "Compact the talk with the coordinator now" };
-  // A server of an earlier version names no words to keep. It folds by itself alone.
-  give([aRunOf("talk", 1, { state: "finished" })]);
-  await open();
-  expect(page().queryByRole("button", ask)).toBeNull();
   // A project in the archive takes no run.
-  cleanup();
   server.gives.set(
     "/api/projects/parking",
     aProject("parking", { archived_at: "2026-01-03T03:04:05Z" }),
@@ -671,8 +663,6 @@ test("a turn shows the files of the threads that it was told of", async () => {
   const saved = (name: string, version: number, thread: string) =>
     aFile(name, { version, kind: "application/zip", run_id: "r", thread_id: thread, thread });
   const old = aNotice();
-  // A server of an earlier version says nothing about files.
-  delete old.files;
   give([
     aRunOf("talk", 1, {
       entered_by: "server",
@@ -1511,15 +1501,6 @@ test("the console is reached from the project, the bar and its thread", async ()
   expect(bar.getByRole("link", { name: "Console" }).getAttribute("aria-current")).toBe(
     "page",
   );
-});
-
-test("a server that knows no archive leaves the console as it is", async () => {
-  const older: Partial<Project> = aProject("parking");
-  delete older.archived_at;
-  server.gives.set("/api/projects/parking", older);
-  await open();
-  expect(page().getByLabelText("To the coordinator")).toBeTruthy();
-  expect(page().getByText("at rest").className).toBe("chip idle");
 });
 
 test("the console of an archived project shows the talk and takes no text", async () => {

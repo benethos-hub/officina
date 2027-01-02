@@ -46,11 +46,10 @@ export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
   // The turn is about what woke the coordinator. The rest went along with it.
   const woken = run.notices.filter((notice) => notice.wakes);
   const along = run.notices.filter((notice) => !notice.wakes);
-  // What the coordinator saved itself, and what the threads saved that it was woken for. A
-  // server of an earlier version says less about files.
+  // What the coordinator saved itself, and what the threads saved that it was woken for.
   // An attachment that the coordinator saved stands among its acts. It gets no card too.
   const files = [run, ...woken]
-    .flatMap((one) => one.files ?? [])
+    .flatMap((one) => one.files)
     .filter((file) => file.belongs_to !== "attachments");
   return (
     <article className="turn" aria-label={name}>
@@ -68,7 +67,7 @@ export function ConsoleTurn({ run, project, threads, asks, offer }: Props) {
       ) : (
         <Notices label="From the server" notices={woken} />
       )}
-      <FilesOfText files={run.attachments ?? []} />
+      <FilesOfText files={run.attachments} />
       <ToldAlong notices={along} />
       <div className="card pad outcome">
         <RunHead run={run} asks={asks} />
@@ -168,7 +167,7 @@ function Folding({ run, name, to, project }: FoldingProps) {
 function AskedFor({ run }: { run: RunOfThread }) {
   const { first } = usePersons();
   if (run.entered_by !== "person") return null;
-  const keep = run.keep ?? null;
+  const keep = run.keep;
   return (
     <div>
       <p className="hint">

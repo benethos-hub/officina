@@ -75,6 +75,7 @@ export class FakeServer {
   /** What a path gives. A path that is missing here does not exist. */
   readonly gives = new Map<string, unknown>([
     ["/api/projects", []],
+    ["/api/chats", aChatPage([])],
     ["/api/overview/projects", aProjectList([])],
     ["/api/runs?at_work=true", []],
     ["/api/waiting", []],
@@ -717,6 +718,11 @@ export function aRunOf(
     notices: [],
     files: [],
     began: true,
+    summary: null,
+    folds_to: null,
+    conversation: null,
+    keep: null,
+    attachments: [],
     ...changes,
   };
 }
@@ -745,6 +751,10 @@ export function anAgent(
     messages: [],
     working_copy: null,
     branch: null,
+    context_tokens: null,
+    context_window: null,
+    compacts_at: null,
+    compaction_wish: null,
     created_at: "2026-01-02T03:04:05Z",
     ...changes,
   };

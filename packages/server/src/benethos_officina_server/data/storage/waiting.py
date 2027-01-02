@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.states import AgentState, HeldFor, RunState, ThreadKind
 from benethos_officina_server.data.storage.chats import seen_by
+from benethos_officina_server.data.storage.project_access import in_readable
 from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.data.storage.tables.threads import (
     agents,
@@ -38,25 +39,31 @@ class WaitingTable:
         self._connection = connection
 
     async def every(
-        self, project_id: UUID | None = None, *, by: UUID | None = None
+        self, project_id: UUID | None = None, *, by: UUID | None
     ) -> list[WaitingForPerson]:
         """Return all of them that a user sees, or those of a project.
 
-        The one that waits longest comes first.
+        The one that waits longest comes first. Without a user the server reads for
+        itself. It then gets no chat, and every project.
         """
         every = every_waiting(seen_by(by))
         query = select(every).order_by(
             every.c.since, every.c.agent_id, every.c.step, every.c.call_id
         )
+        if by is not None:
+            query = query.where(in_readable(by, every.c.project_id))
         if project_id is not None:
             query = query.where(every.c.project_id == project_id)
         rows = await self._connection.execute(query)
         return [_waiting(row) for row in rows]
 
-    async def held_lines(self, project_id: UUID | None = None) -> list[HeldLine]:
+    async def held_lines(
+        self, project_id: UUID | None = None, *, by: UUID
+    ) -> list[HeldLine]:
         """Return the lines that are held while runs wait in them, in the same order."""
         every = every_held_line()
-        query = select(every).order_by(every.c.since, every.c.thread_id)
+        query = select(every).where(in_readable(by, every.c.project_id))
+        query = query.order_by(every.c.since, every.c.thread_id)
         if project_id is not None:
             query = query.where(every.c.project_id == project_id)
         return [_held(row) for row in await self._connection.execute(query)]

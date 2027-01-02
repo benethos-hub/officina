@@ -516,13 +516,6 @@ test("a run shows the files that its agents saved as cards with a download", asy
   );
 });
 
-test("a run of a server that knows no files shows none", async () => {
-  const run = aRunOf("cars", 1, { state: "finished", answer: "Done." });
-  delete run.files;
-  await open([run]);
-  expect(page().queryByRole("group", { name: "Files of run 1" })).toBeNull();
-});
-
 function giveMoving(changes: Parameters<typeof aProject>[1] = {}) {
   server.gives.set(
     "/api/projects/parking",
@@ -960,18 +953,6 @@ test("a closed thread without a word on its result says nothing about it", async
   await open([FIRST], { state: "closed", result: null });
   expect(page().queryByRole("region", { name: "Result of the thread" })).toBeNull();
   expect(within(page().getByRole("banner")).getByText("closed")).toBeTruthy();
-
-  // A server of an earlier version leaves the field out.
-  cleanup();
-  giveMoving();
-  const older = aThread("cars", { state: "closed" });
-  delete older.result;
-  server.gives.set("/api/threads/cars", older);
-  server.gives.set("/api/threads/cars/runs", [FIRST]);
-  window.location.hash = "#/threads/cars";
-  render(<App />);
-  await join();
-  expect(page().queryByRole("region", { name: "Result of the thread" })).toBeNull();
 });
 
 const KIM = { id: "u2", name: "Kim" };

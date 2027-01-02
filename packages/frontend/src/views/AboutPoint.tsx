@@ -54,7 +54,7 @@ export function AboutPoint({ point, known, below = [], children, story }: Props)
  * of a level above, or an entry of the project. That one can have kept its place.
  */
 function olderThan(point: Point): [name: string, number: number][] {
-  const { level, corrects, took_place_of: took = [] } = point;
+  const { level, corrects, took_place_of: took } = point;
   const name = level === "project" ? "Took the place of" : "Puts right";
   const lost = took.map((one): [string, number] => [name, one]);
   if (corrects === null || took.includes(corrects)) return lost;

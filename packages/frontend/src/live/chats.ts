@@ -5,7 +5,6 @@ import type {
   Change,
   Chat,
   ChatAge,
-  ChatInList,
   ChatPage,
   MoveOfChat,
   Thread,
@@ -49,13 +48,10 @@ export function useChatPage(filter: ChatFilter, most: number): Loaded<ChatPage> 
 /** How many chats the bar lists. */
 const IN_BAR = 5;
 
-/**
- * The few chats with the newest texts, for the bar, or null before the load. It stays null
- * with a server that knows no chats, and a page leaves out what leads to them then.
- */
-export function useNewestChats(): ChatInList[] | null {
+/** The few chats with the newest texts, for the bar. */
+export function useNewestChats(): Loaded<ChatPage> {
   const path = `${PATH}?most=${String(IN_BAR)}`;
-  return useLoaded<ChatPage>(path, concerns, { keep: true }).data?.chats ?? null;
+  return useLoaded<ChatPage>(path, concerns, { keep: true });
 }
 
 /** When the day of the person began, as the server reads a time. */

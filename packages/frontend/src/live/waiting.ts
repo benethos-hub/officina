@@ -104,7 +104,7 @@ function useEvery(query: string): AllWaiting {
     waiting: [asked, ...later]
       .flatMap<Waiting>(({ data }) => data ?? [])
       .sort((one, other) => Date.parse(one.since) - Date.parse(other.since)),
-    // A server of an earlier version does not know all of them.
+    // A list that cannot be loaded keeps nobody waiting for the others.
     complete:
       asked.data !== null && later.every(({ data, unknown }) => data !== null || unknown),
     unknown: [asked, ...later].some(({ unknown }) => unknown),

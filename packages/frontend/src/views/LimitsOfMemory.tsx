@@ -33,8 +33,6 @@ export function LimitsOfMemory({ project, archive, again, clearing }: Props) {
   const close = () => {
     setDoing(null);
   };
-  // A server of an earlier version has no memory.
-  if (pinned === undefined || ofThread === undefined) return null;
   return (
     <section className="limits" aria-label="Limits and archive">
       <Fold summary="Limits and archive" open={clearing}>
@@ -51,24 +49,20 @@ export function LimitsOfMemory({ project, archive, again, clearing }: Props) {
           <>
             <Facts>
               <Fact name="With a task">
-                {`up to ${pinned.toLocaleString()} characters of pinned entries, ${
-                  directory === undefined
-                    ? ""
-                    : `up to ${directory.toLocaleString()} of the directory of the others, `
-                }and up to ${ofThread.toLocaleString()} of the points of its thread`}
+                {`up to ${pinned.toLocaleString()} characters of pinned entries, ` +
+                  `up to ${directory.toLocaleString()} of the directory of the others, ` +
+                  `and up to ${ofThread.toLocaleString()} of the points of its thread`}
               </Fact>
-              {kept !== undefined && (
-                <Fact name="Archive">
-                  {archive === null ? (
-                    `up to ${saySize(kept)}`
-                  ) : (
-                    <Meter label="Used of the archive" used={archive.size} most={archive.limit}>
-                      {saySize(archive.size)} of {saySize(archive.limit)},{" "}
-                      {archive.points.toLocaleString()} {archive.points === 1 ? "point" : "points"}
-                    </Meter>
-                  )}
-                </Fact>
-              )}
+              <Fact name="Archive">
+                {archive === null ? (
+                  `up to ${saySize(kept)}`
+                ) : (
+                  <Meter label="Used of the archive" used={archive.size} most={archive.limit}>
+                    {saySize(archive.size)} of {saySize(archive.limit)},{" "}
+                    {archive.points.toLocaleString()} {archive.points === 1 ? "point" : "points"}
+                  </Meter>
+                )}
+              </Fact>
             </Facts>
             <p className="hint">
               An agent looks up the rest when it needs it. What goes along counts toward each
@@ -120,11 +114,10 @@ export function LimitsOfMemory({ project, archive, again, clearing }: Props) {
 interface FieldsProps {
   projectId: string;
   pinned: number;
-  /** Undefined at a server of an earlier version, which writes no directory. */
-  directory: number | undefined;
+  directory: number;
   ofThread: number;
-  /** The most that the archive holds, in bytes. A server of an earlier version has none. */
-  kept: number | undefined;
+  /** The most that the archive holds, in bytes. */
+  kept: number;
   done: () => void;
 }
 
@@ -133,20 +126,18 @@ const MEGABYTE = 1_000_000;
 
 function Fields({ projectId, pinned, directory, ofThread, kept, done }: FieldsProps) {
   const [ofPinned, setOfPinned] = useState(String(pinned));
-  const [ofDirectory, setOfDirectory] = useState(String(directory ?? 0));
+  const [ofDirectory, setOfDirectory] = useState(String(directory));
   const [ofPoints, setOfPoints] = useState(String(ofThread));
-  const [megabytes, setMegabytes] = useState(String((kept ?? 0) / MEGABYTE));
+  const [megabytes, setMegabytes] = useState(String(kept / MEGABYTE));
   const { sending, failed, send } = useSending();
 
   function keep() {
     void send(async () => {
       await changeProject(projectId, {
         pinned_size: Number(ofPinned),
-        ...(directory !== undefined && { directory_size: Number(ofDirectory) }),
+        directory_size: Number(ofDirectory),
         thread_points_size: Number(ofPoints),
-        ...(kept !== undefined && {
-          archive_size: Math.round(Number(megabytes) * MEGABYTE),
-        }),
+        archive_size: Math.round(Number(megabytes) * MEGABYTE),
       });
       done();
     });
@@ -163,16 +154,14 @@ function Fields({ projectId, pinned, directory, ofThread, kept, done }: FieldsPr
         {...limits}
         hint="Pinned entries go along whole with every task. With 0 none can be pinned."
       />
-      {directory !== undefined && (
-        <Input
-          label="Characters of the directory"
-          value={ofDirectory}
-          change={setOfDirectory}
-          short
-          {...limits}
-          hint="An agent gets one line for each entry that does not go along whole, the newest first. With 0 it is told only how many there are."
-        />
-      )}
+      <Input
+        label="Characters of the directory"
+        value={ofDirectory}
+        change={setOfDirectory}
+        short
+        {...limits}
+        hint="An agent gets one line for each entry that does not go along whole, the newest first. With 0 it is told only how many there are."
+      />
       <Input
         label="Characters of the points of a thread"
         value={ofPoints}
@@ -181,20 +170,18 @@ function Fields({ projectId, pinned, directory, ofThread, kept, done }: FieldsPr
         {...limits}
         hint="An agent gets the first line of each, the newest first. With 0 it is told only how many there are."
       />
-      {kept !== undefined && (
-        <Input
-          label="Megabytes of the archive"
-          value={megabytes}
-          change={setMegabytes}
-          short
-          type="number"
-          required
-          min={1}
-          max={1000}
-          step="any"
-          hint="A full archive stops nothing, and nothing goes by itself. This page says when it is full."
-        />
-      )}
+      <Input
+        label="Megabytes of the archive"
+        value={megabytes}
+        change={setMegabytes}
+        short
+        type="number"
+        required
+        min={1}
+        max={1000}
+        step="any"
+        hint="A full archive stops nothing, and nothing goes by itself. This page says when it is full."
+      />
       <Buttons>
         <Button look="main" type="submit" disabled={sending}>
           Keep the limits

@@ -42,7 +42,8 @@ class Reader(Protocol):
     """What reads the runs.
 
     ``by`` is the user who reads. A run of a chat that is private to another user does
-    not exist for them.
+    not exist for them. The lists over several projects hold those of the projects that
+    ``by`` reads.
     """
 
     async def runs(
@@ -55,6 +56,8 @@ class Reader(Protocol):
         most: int | None = None,
     ) -> list[Run]:
         """Return every run, the newest first.
+
+        Only the projects that ``by`` reads are in it.
 
         A project leaves those of the project, and ``at_work`` those that have begun and
         not ended, or begin next. With ``after`` they begin behind that run. At most
@@ -92,12 +95,14 @@ class Reader(Protocol):
         """
         ...
 
-    async def held_lines(self, project_id: UUID | None = None) -> list[HeldLine]:
+    async def held_lines(
+        self, project_id: UUID | None = None, *, by: UUID
+    ) -> list[HeldLine]:
         """Return the lines that are held while runs wait in them, the oldest first."""
         ...
 
     async def waiting_results(
-        self, project_id: UUID | None = None
+        self, project_id: UUID | None = None, *, by: UUID
     ) -> list[WaitingResult]:
         """Return the results on which a person decides, the oldest first."""
         ...
@@ -106,6 +111,10 @@ class Reader(Protocol):
         self, project_id: UUID | None = None, *, by: UUID
     ) -> list[PausedForPerson]:
         """Return the paused agents that wait for a person, the oldest first."""
+        ...
+
+    async def reads(self, project_id: UUID | None, *, by: UUID) -> bool:
+        """Say whether ``by`` reads a project. Without one it is about a chat."""
         ...
 
 
@@ -125,6 +134,9 @@ class StoredRuns:
         most: int | None = None,
     ) -> list[Run]:
         last = None if after is None else await self.run(after, by=by)
+        # A run of a project that the user does not read is no run to begin behind.
+        if last is not None and not await self.reads(last.project_id, by=by):
+            raise UnknownRunError(str(after))
         async with self._database.transaction() as data:
             return await data.runs.every(
                 project_id, at_work=at_work, by=by, after=last, most=most
@@ -170,18 +182,26 @@ class StoredRuns:
         async with self._database.transaction() as data:
             return await data.waiting.every(project_id, by=by)
 
-    async def held_lines(self, project_id: UUID | None = None) -> list[HeldLine]:
+    async def held_lines(
+        self, project_id: UUID | None = None, *, by: UUID
+    ) -> list[HeldLine]:
         async with self._database.transaction() as data:
-            return await data.waiting.held_lines(project_id)
+            return await data.waiting.held_lines(project_id, by=by)
 
     async def waiting_results(
-        self, project_id: UUID | None = None
+        self, project_id: UUID | None = None, *, by: UUID
     ) -> list[WaitingResult]:
         async with self._database.transaction() as data:
-            return await data.waiting_results.every(project_id)
+            return await data.waiting_results.every(project_id, by=by)
 
     async def waiting_pauses(
         self, project_id: UUID | None = None, *, by: UUID
     ) -> list[PausedForPerson]:
         async with self._database.transaction() as data:
             return await data.waiting_pauses.every(project_id, by=by)
+
+    async def reads(self, project_id: UUID | None, *, by: UUID) -> bool:
+        if project_id is None:
+            return True
+        async with self._database.transaction() as data:
+            return await data.projects.is_read_by(project_id, by)

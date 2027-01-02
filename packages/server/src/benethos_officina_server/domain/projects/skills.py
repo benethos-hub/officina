@@ -57,12 +57,15 @@ class SkillLists:
         self._database = database
         self._catalog = catalog
 
-    async def every(self) -> SkillList:
+    async def every(self, *, by: UUID) -> SkillList:
+        """Return the skills, with what is wrong in what the user ``by`` reads."""
         skills = self._catalog.skills
         types = [one for one in self._catalog.types if one.name not in _WITHOUT_SKILLS]
         async with self._database.transaction() as data:
-            projects = await data.projects.every(archived=False)
-            loads = await data.skill_loads.newest([one.name for one in skills.every])
+            projects = await data.projects.every(by=by, archived=False)
+            loads = await data.skill_loads.newest(
+                [one.name for one in skills.every], by=by
+            )
         missing = [
             MissingSkill(name=name, type=one.name)
             for one in types

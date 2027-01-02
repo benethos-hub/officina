@@ -109,8 +109,7 @@ test("the size of a context that nobody knows is not guessed", () => {
   expect(sayContext(anAgent("a", null, { ...used, context_window: null }))).toBe(
     "500 tokens, its size is unknown",
   );
-  // The server is older than the page, or no answer has come yet.
-  expect(sayContext(anAgent("a", null))).toBeNull();
+  // No answer has come yet.
   expect(sayContext(anAgent("a", null, { context_tokens: null }))).toBeNull();
 });
 

@@ -74,6 +74,15 @@ the `skill_folders`, and the `sealing` of what is stored encrypted.
 
 The test `tests/test_layers.py` holds these rules.
 
+`data/storage/project_access.py` says which projects a user reads, and in which the
+user lets agents work. Every list over several projects asks for the first: the
+projects, the overview with its counts, the search, the runs, what waits, the state, the
+skills and the live news. So do the move of a chat and `after` in the runs. The request
+that ends every pause acts on what it finds, so it asks for the second. Every user has
+both in every project so far. `tests/test_project_access.py` names for each list which
+of the two it asks, leaves one project out and wants it in none of them. A new list
+without the id of a project is entered there.
+
 Two modules stand above the layers: `command` holds the command, and `service`
 connects the parts to one process.
 
@@ -1396,6 +1405,8 @@ fails. The server refuses such a path with 403 and writes an error into its log.
 - The last three are about one project or one chat. One query finds it from the id in the
   path, also when that is the id of a thread, a run, an agent, a point or a file. A file
   that waits for its text is for the one who sent it.
+- A list over several projects needs `SIGN_IN` alone. `data/storage/project_access.py`
+  says what of it its reader gets.
 - Every user has `OWN` in every project today. To hand one over takes its owner all the
   same. The domain asks for that in `may_hand_over`.
 - A user who does not see the project or the chat gets 404, in the same words as for an id

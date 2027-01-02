@@ -32,16 +32,18 @@ def add_waiting_routes(app: FastAPI, reader: Reader) -> None:
         return [waiting_sent(one) for one in await reader.waiting(project, by=by)]
 
     @app.get("/api/waiting/lines")
-    async def list_held_lines(project: UUID | None = None) -> list[HeldLine]:
+    async def list_held_lines(by: By, project: UUID | None = None) -> list[HeldLine]:
         """List every thread whose line is held while runs wait in it.
 
         A person or the coordinator of the project lets it go on. No agent waits there.
         `project` leaves those of a project.
         """
-        return [held_line_sent(one) for one in await reader.held_lines(project)]
+        return [held_line_sent(one) for one in await reader.held_lines(project, by=by)]
 
     @app.get("/api/waiting/results")
-    async def list_waiting_results(project: UUID | None = None) -> list[WaitingResult]:
+    async def list_waiting_results(
+        by: By, project: UUID | None = None
+    ) -> list[WaitingResult]:
         """List every result on which a person decides. No run waits there.
 
         The coordinator checked one, and a person closes its thread with it or without
@@ -49,7 +51,7 @@ def add_waiting_routes(app: FastAPI, reader: Reader) -> None:
         in the branch that threads start from. `bring-in` asks for that one once more.
         `project` leaves those of a project.
         """
-        found = await reader.waiting_results(project)
+        found = await reader.waiting_results(project, by=by)
         return [waiting_result_sent(one) for one in found]
 
     @app.get("/api/waiting/pauses")

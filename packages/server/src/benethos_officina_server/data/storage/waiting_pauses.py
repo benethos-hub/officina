@@ -11,6 +11,10 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from benethos_officina_common.messaging.pauses import PauseReason
 from benethos_officina_common.states import AgentState
 from benethos_officina_server.data.storage.chats import seen_by
+from benethos_officina_server.data.storage.project_access import (
+    in_operable,
+    in_readable,
+)
 from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.data.storage.tables.threads import (
     agents,
@@ -28,11 +32,12 @@ class WaitingPauseTable:
         self._connection = connection
 
     async def every(
-        self, project_id: UUID | None = None, *, by: UUID | None = None
+        self, project_id: UUID | None = None, *, by: UUID
     ) -> list[PausedForPerson]:
         """Return those that a user sees, or those of a project, the oldest first."""
         every = every_waiting_pause(seen_by(by))
-        query = select(every).order_by(every.c.since, every.c.agent_id)
+        query = select(every).where(in_readable(by, every.c.project_id))
+        query = query.order_by(every.c.since, every.c.agent_id)
         if project_id is not None:
             query = query.where(every.c.project_id == project_id)
         return [_paused(row) for row in await self._connection.execute(query)]
@@ -58,7 +63,8 @@ class WaitingPauseTable:
     async def with_reason(self, reason: PauseReason, *, by: UUID) -> list[UUID]:
         """Return the agents that are paused for a reason and on which a user decides.
 
-        These are those that the user sees.
+        These are those of a chat that the user sees, and of a project in which the
+        user lets agents work.
         """
         rows = await self._connection.execute(
             select(agents.c.id)
@@ -68,6 +74,7 @@ class WaitingPauseTable:
                 agents.c.state == AgentState.PAUSED,
                 agents.c.pause_reason == reason,
                 seen_by(by),
+                in_operable(by, threads.c.project_id),
             )
             .order_by(agents.c.paused_at, agents.c.id)
         )
