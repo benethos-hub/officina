@@ -21,6 +21,7 @@ from benethos_officina_common.states import (
     ThreadState,
 )
 from benethos_officina_common.users import Access
+from benethos_officina_server.shared.places import Place
 from benethos_officina_server.shared.results import StoredResult
 from benethos_officina_server.shared.users import Named
 
@@ -96,6 +97,11 @@ class Project(NewProject):
     created_at: datetime
     # Missing unless it is archived.
     archived_at: datetime | None
+
+    def place_for(self, by: UUID) -> Place:
+        """Return the project as the place that a right of a user is about."""
+        access = self.accesses.get(by)
+        return Place(project_id=self.id, owner_id=self.owner_id, access=access)
 
 
 @dataclass(frozen=True, kw_only=True)

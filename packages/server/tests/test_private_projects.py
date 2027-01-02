@@ -93,6 +93,7 @@ async def project(api: AsyncClient, database: Database, work: Any) -> dict[str, 
         # What else some paths name.
         "name": "plan.csv",
         "removed_id": removed["id"],
+        "user_id": uuid4(),
     }
 
 
@@ -121,7 +122,8 @@ async def _ask(
 def _nowhere() -> dict[str, Any]:
     """Return ids that nothing has."""
     ids: dict[str, Any] = {name: uuid4() for name in THINGS}
-    return ids | {"number": 10**12, "name": "plan.csv", "removed_id": uuid4()}
+    rest = {"name": "plan.csv", "removed_id": uuid4(), "user_id": uuid4()}
+    return ids | rest | {"number": 10**12}
 
 
 def _told(answer: Response) -> tuple[int, str]:
@@ -132,6 +134,7 @@ async def _whole(page: AsyncClient, ids: dict[str, Any]) -> list[Any]:
     """Return what a project holds."""
     path = f"/api/projects/{ids['project_id']}"
     parts = ("", "/changes", "/files", "/removed-files", "/threads", "/points")
+    parts += ("/members",)
     answers = [await page.get(path + part) for part in parts]
     answers += [await page.get(f"/api/runs/{ids['run_id']}/events")]
     assert all(one.status_code == 200 for one in answers)

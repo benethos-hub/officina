@@ -12,6 +12,7 @@ from benethos_officina_server.domain.projects.projects import UnknownProjectErro
 from benethos_officina_server.domain.rights import (
     NotAllowedError,
     UserGoneError,
+    access_at,
     is_owner,
 )
 from benethos_officina_server.domain.runs.live import Change, Live
@@ -42,14 +43,10 @@ class Owners:
             is_there = await data.users.hold(to)
             if not await data.users.hold(by):
                 raise UserGoneError
-            project = await data.projects.lock(project_id)
-            if project is None:
-                raise UnknownProjectError(str(project_id))
-            if not is_owner(by, project.owner_id):
-                raise NotAllowedError
+            project = await hold_own(data, project_id, by)
             if not is_there:
                 raise NoNextOwnerError
-            if to == project.owner_id:
+            if to == by:
                 return project
             await give(data, project, to, by=by)
             await data.project_members.give(project_id, by, Access.READ)
@@ -58,6 +55,20 @@ class Owners:
             raise UnknownProjectError(str(project_id))
         self._live.put(Change("project", project_id=project_id))
         return given
+
+
+async def hold_own(data: Transaction, project_id: UUID, by: UUID) -> Project:
+    """Hold a project until the end for its real owner, and return it.
+
+    Raise ``UnknownProjectError`` for a user who does not see it, and
+    ``NotAllowedError`` for one who does.
+    """
+    project = await data.projects.lock(project_id)
+    if project is None or access_at(by, project.place_for(by)) is None:
+        raise UnknownProjectError(str(project_id))
+    if not is_owner(by, project.owner_id):
+        raise NotAllowedError(str(project_id))
+    return project
 
 
 async def give(data: Transaction, project: Project, to: UUID, *, by: UUID) -> None:

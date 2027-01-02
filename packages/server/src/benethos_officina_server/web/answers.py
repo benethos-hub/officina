@@ -22,7 +22,6 @@ from benethos_officina_server.domain.projects import files, listing, projects, t
 from benethos_officina_server.domain.rights import access_at
 from benethos_officina_server.domain.runs import reading
 from benethos_officina_server.shared.files import GivenFile
-from benethos_officina_server.shared.places import Place
 from benethos_officina_server.shared.runs import StoredCall
 from benethos_officina_server.shared.users import Named
 
@@ -41,14 +40,10 @@ def _of_project(project: projects.Project, by: UUID) -> dict[str, Any]:
 
     Raise ``UnknownProjectError`` when the access of ``by`` ended a moment ago.
     """
-    given = project.accesses
-    place = Place(
-        project_id=project.id, owner_id=project.owner_id, access=given.get(by)
-    )
-    access = access_at(by, place)
+    access = access_at(by, project.place_for(by))
     if access is None:
         raise UnknownProjectError(str(project.id))
-    shared = any(user_id != project.owner_id for user_id in given)
+    shared = any(user_id != project.owner_id for user_id in project.accesses)
     return asdict(project) | {"access": access, "shared": shared}
 
 

@@ -18,6 +18,7 @@ from benethos_officina_server.domain.projects.files_in_archive import EveryFile
 from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.links import Links
 from benethos_officina_server.domain.projects.listing import Lists
+from benethos_officina_server.domain.projects.members import ProjectMembers
 from benethos_officina_server.domain.projects.owners import Owners
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
@@ -45,6 +46,7 @@ class PartsOfWeb:
     reader: Reader
     projects: Projects
     owners: Owners
+    project_members: ProjectMembers
     credentials: Credentials
     files: Files
     removed_files: RemovedFiles
