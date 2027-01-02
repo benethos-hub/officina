@@ -66,7 +66,9 @@ test("the owner shares a project for reading", async () => {
   giveMembers();
   await open();
   expect(sharing().getByText("You own this project.")).toBeTruthy();
-  expect(sharing().getByText(/^They see all of the project/)).toBeTruthy();
+  expect(sharing().getByText(/^They see all of the project/).textContent).toContain(
+    "They can have its repository packed anew for that. They change nothing else in it.",
+  );
   fireEvent.change(sharing().getByLabelText("User"), { target: { value: KIM.id } });
   giveMembers(KIM);
   fireEvent.click(sharing().getByRole("button", { name: "Share" }));
@@ -111,6 +113,22 @@ test("with a remote the owner is told that the agents of a writer can push", asy
     "Agents that they set to work can push to the Git server of the project, with its" +
       " credential where it has one. A plain push that their task asks for can run" +
       " without a question to you.",
+  );
+  // It has no credential, so there is none to get hold of.
+  expect(sharing().getByText(/^They read all of it/).textContent).not.toContain(
+    "get hold of",
+  );
+});
+
+test("with a credential the owner is told that a writer can get hold of it", async () => {
+  const remote = "https://git.example.org/cars.git";
+  giveProject({ owner: ROBIN, remote, has_credential: true });
+  giveMembers();
+  await open();
+  fireEvent.change(sharing().getByLabelText("Access"), { target: { value: "write" } });
+  expect(sharing().getByText(/^They read all of it/).textContent).toContain(
+    "Somebody who writes here can get hold of that credential, so use one that reaches" +
+      " this repository alone.",
   );
 });
 

@@ -71,15 +71,12 @@ function nameOfEntry(entry: Point): string {
 }
 
 function KnownNote({ note, project }: { note: Point; project: Project }) {
-  const mayChange = useMay("own");
-  const inUse = mayChange
-    ? "Only the coordinator and you read it. It keeps it for its later runs."
-    : "No agent but the coordinator reads it. It keeps it for its later runs.";
   return (
     <>
       <p className="hint onpage">
         {note.state === "in_use"
-          ? inUse
+          ? "Everybody with access to the project can read it. No agent but the coordinator" +
+            " reads it. It keeps it for its later runs."
           : "It was taken back. The coordinator does not get it any more."}
       </p>
       <Unfolds label="The note">

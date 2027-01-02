@@ -20,7 +20,7 @@ export function AttachedFiles({ shared }: { shared: Shared }) {
     <AttachedPart
       part="files"
       shared={shared}
-      hint="The agents of the project read these files and change none of them."
+      hint="The agents of the project read these files. The coordinator alone changes one, when the owner asks for it."
       count={page?.total}
       unknown={unknown}
       filters={page !== null && <FileFilters picked={picked} pick={setPicked} page={page} />}

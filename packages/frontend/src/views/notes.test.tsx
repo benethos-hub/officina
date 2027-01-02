@@ -109,7 +109,7 @@ test("the notes stand below the entries, each with who changed it last", async (
   const notes = page().getByRole("region", { name: "Notes of the coordinator" });
   expect(entries.nextElementSibling).toBe(notes);
   expect(part().getByRole("heading").textContent).toBe("Notes of the coordinator 3");
-  expect(part().getByText(/^Only the coordinator and you read these\./)).toBeTruthy();
+  expect(part().getByText(/^Everybody with access to the project can read these\./)).toBeTruthy();
   expect(lines()).toEqual([
     ["Goals", "Changed by a person"],
     ["The rates are in euros.", "Written by a person"],
@@ -287,7 +287,7 @@ test("a note has a page of its own, also after it was taken back", async () => {
   const chip = () => page().getByRole("banner").querySelector(".chip")?.textContent;
   expect(page().getByRole("heading", { level: 1 }).textContent).toBe("Note 57");
   expect(chip()).toBe("in use");
-  expect(page().getByText(/^Only the coordinator and you read it\./)).toBeTruthy();
+  expect(page().getByText(/^Everybody with access to the project can read it\./)).toBeTruthy();
   expect(page().getByText(/Count the bikes\.$/).className).toBe("written");
   await press("Remove");
   const gone = step("taken_back", "person", 50);
