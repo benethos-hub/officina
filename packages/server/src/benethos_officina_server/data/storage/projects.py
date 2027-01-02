@@ -28,7 +28,6 @@ from benethos_officina_server.data.storage.members import accesses_to
 from benethos_officina_server.data.storage.named import named, user_in
 from benethos_officina_server.data.storage.project_access import (
     in_readable,
-    is_readable,
 )
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.members import project_members
@@ -111,10 +110,6 @@ class ProjectTable:
 
     async def one(self, project_id: UUID) -> Project | None:
         return await self._one(project_id, lock=False)
-
-    async def is_read_by(self, project_id: UUID, by: UUID) -> bool:
-        """Say whether a user reads a project. One that is not there is read by none."""
-        return await is_readable(self._connection, by, project_id)
 
     async def of_run(self, run_id: UUID) -> Project | None:
         """Return the project of a run, or ``None`` when it has none."""

@@ -13,12 +13,11 @@ import logging
 import time
 from collections.abc import AsyncGenerator, Iterator
 from contextlib import AbstractContextManager, contextmanager
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import Literal, TypeAlias
 from uuid import UUID
 
 from benethos_officina_common.messaging.signs import SIGN_LASTS, RequestSign
-from benethos_officina_server.domain.rights import may_see
 from benethos_officina_server.domain.runs.reading import (
     Agent,
     HeldLine,
@@ -47,25 +46,24 @@ _Waiting: TypeAlias = tuple[
 
 @dataclass(frozen=True)
 class _Shown:
-    """The newest sign of a running request, and who gets it."""
+    """The newest sign of a running request, and when it came."""
 
     came: float
     sign: RequestSign
-    # The user who alone sees its run.
-    private_to: UUID | None
-    project_id: UUID | None
 
 
 @dataclass(frozen=True)
 class Change:
-    """Something is new or changed that a list shows."""
+    """Something is new or changed that a list shows.
+
+    It names the project that it is about. Without one it is about a chat, which
+    ``thread_id`` names then.
+    """
 
     what: Literal["run", "thread", "project", "waiting", "memory"]
     run_id: UUID | None = None
     thread_id: UUID | None = None
     project_id: UUID | None = None
-    # The user who alone is told, since it is about a chat of that user.
-    private_to: UUID | None = None
 
 
 class Live:
@@ -98,34 +96,23 @@ class Live:
     async def _pass_on(self, run_id: UUID) -> None:
         if self._listeners:
             run = await self._reader.run_of_anybody(run_id)
-            thread, project = run.thread_id, run.project_id
-            self.put(Change("run", run.id, thread, project, run.private_to))
+            self.put(Change("run", run.id, run.thread_id, run.project_id))
 
     def put(self, change: Change) -> None:
-        """Pass on that a thread or a project is new or changed."""
+        """Pass on that a thread, a chat or a project is new or changed."""
         for listener in self._listeners:
             listener.put(change)
 
-    def show(
-        self,
-        sign: RequestSign,
-        private_to: UUID | None = None,
-        project_id: UUID | None = None,
-    ) -> None:
-        """Pass on how far the answer to an agent is.
-
-        ``private_to`` is the user who alone sees its run, and ``project_id`` is the
-        project of that run. A run of a chat has none.
-        """
+    def show(self, sign: RequestSign) -> None:
+        """Pass on how far the answer to an agent is."""
         if sign.phase is None:
             self._signs.pop(sign.agent_id, None)
         else:
-            shown = _Shown(time.monotonic(), sign, private_to, project_id)
-            self._signs[sign.agent_id] = shown
+            self._signs[sign.agent_id] = _Shown(time.monotonic(), sign)
         for listener in self._listeners:
-            listener.show(sign, private_to, project_id)
+            listener.show(sign)
 
-    def _shown(self) -> list[_Shown]:
+    def _shown(self) -> list[RequestSign]:
         """Return the signs that still count, with the time that went by since."""
         now = time.monotonic()
         self._signs = {
@@ -134,11 +121,8 @@ class Live:
             if now - shown.came < SIGN_LASTS
         }
         return [
-            replace(
-                shown,
-                sign=shown.sign.model_copy(
-                    update={"seconds": shown.sign.seconds + int(now - shown.came)}
-                ),
+            shown.sign.model_copy(
+                update={"seconds": shown.sign.seconds + int(now - shown.came)}
             )
             for shown in self._signs.values()
         ]
@@ -173,8 +157,8 @@ class Live:
     def changes(self, *, by: UUID) -> Iterator[Changes]:
         """Collect what changes from now on in the lists that a user sees."""
         changes = Changes(self._reader, by)
-        for shown in self._shown():
-            changes.show(shown.sign, shown.private_to, shown.project_id)
+        for sign in self._shown():
+            changes.show(sign)
         self._listeners.add(changes)
         try:
             yield changes
@@ -216,40 +200,29 @@ class Changes:
     A change that comes again before it was taken is given once. What waits for the
     user follows from many events. So the lists are read again after each of them,
     and only a difference counts. No event tells of a result on which a person decides,
-    so a change of a thread or a project has them read too. What is private to another
-    user than ``by`` is no change for this listener. Nor is what belongs to a project
-    that ``by`` does not read. That is asked when a change or a sign is taken, so it
-    holds at that moment.
+    so a change of a thread or a project has them read too. What belongs to a project
+    or a chat that ``by`` does not read is no change for this listener. That is asked
+    when a change or a sign is taken, so it holds at that moment.
     """
 
     def __init__(self, reader: Reader, by: UUID) -> None:
         self._reader = reader
         self._by = by
         self._changes: dict[Change, None] = {}
-        # With the project of each.
-        self._signs: dict[UUID, tuple[RequestSign, UUID | None]] = {}
+        self._signs: dict[UUID, RequestSign] = {}
         self._waiting: _Waiting = [], [], [], []
         self._look = False
         self._filled = asyncio.Event()
 
     def put(self, change: Change) -> None:
-        if not may_see(self._by, change.private_to):
-            return
         self._changes[change] = None
         if change.what in ("thread", "project"):
             self._look = True
         self._filled.set()
 
-    def show(
-        self,
-        sign: RequestSign,
-        private_to: UUID | None = None,
-        project_id: UUID | None = None,
-    ) -> None:
+    def show(self, sign: RequestSign) -> None:
         """Take a sign in place of the one before it."""
-        if not may_see(self._by, private_to):
-            return
-        self._signs[sign.agent_id] = sign, project_id
+        self._signs[sign.agent_id] = sign
         self._filled.set()
 
     def look(self) -> None:
@@ -272,14 +245,14 @@ class Changes:
         """Wait for the next change or sign and take it."""
         while True:
             if self._signs:
-                sign, project_id = self._signs.pop(next(iter(self._signs)))
-                if await self._reader.reads(project_id, by=self._by):
+                sign = self._signs.pop(next(iter(self._signs)))
+                if await self._reader.reads("run", sign.run_id, by=self._by):
                     return sign
                 continue
             if self._changes:
                 change = next(iter(self._changes))
                 del self._changes[change]
-                if await self._reader.reads(change.project_id, by=self._by):
+                if await self._is_read(change):
                     return change
                 continue
             if self._look:
@@ -290,3 +263,10 @@ class Changes:
                 continue
             self._filled.clear()
             await self._filled.wait()
+
+    async def _is_read(self, change: Change) -> bool:
+        if change.project_id is not None:
+            return await self._reader.reads("project", change.project_id, by=self._by)
+        if change.thread_id is not None:
+            return await self._reader.reads("chat", change.thread_id, by=self._by)
+        return False

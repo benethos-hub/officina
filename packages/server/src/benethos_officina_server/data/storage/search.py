@@ -8,7 +8,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.states import ThreadKind, ThreadState
-from benethos_officina_server.data.storage.chats import seen_by
+from benethos_officina_server.data.storage.chat_access import seen_by
 from benethos_officina_server.data.storage.project_access import in_readable
 from benethos_officina_server.data.storage.projects import PROJECTS, project_of
 from benethos_officina_server.data.storage.tables.projects import projects

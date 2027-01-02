@@ -36,7 +36,7 @@ from benethos_officina_common.states import (
     RunState,
     ThreadKind,
 )
-from benethos_officina_server.data.storage.chats import private_to, seen_by
+from benethos_officina_server.data.storage.chat_access import seen_by
 from benethos_officina_server.data.storage.named import (
     named,
     user_in,
@@ -73,7 +73,6 @@ _RUNS = (
         projects.c.name.label("project"),
         named(runs.c.entered_by_id, "entered_by_user"),
         named(runs.c.stopped_by_user_id, "stopped_by_user"),
-        private_to().label("private_to"),
     )
     .join(threads, threads.c.id == runs.c.thread_id)
     # A chat belongs to no project.
@@ -159,10 +158,10 @@ class RunTable:
     ) -> list[Run]:
         """Return every run but those for the upkeep of a project, the newest first.
 
-        Those of a chat that ``by`` does not see and of a project that ``by`` does not
-        read are left out. A project leaves those of
-        the project, and ``at_work`` those that have begun and not ended, or begin next.
-        With ``after`` they begin behind that run. At most ``most`` come.
+        Those of a chat or a project that ``by`` does not read are left out. A project
+        leaves those of the project, and ``at_work`` those that have begun and not
+        ended, or begin next. With ``after`` they begin behind that run. At most
+        ``most`` come.
         """
         query = _RUNS.where(
             threads.c.kind != ThreadKind.UPKEEP,

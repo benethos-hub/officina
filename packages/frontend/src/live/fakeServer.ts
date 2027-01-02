@@ -806,7 +806,8 @@ export function someSettings(changes: Partial<KeptSettings> = {}): KeptSettings 
 
 /** A chat as a list gives it. */
 export function aChat(id: string, changes: Partial<ChatInList> = {}): ChatInList {
-  return { id, title: `chat ${id}`, last_text_at: "2026-01-02T03:04:05Z", ...changes };
+  const at = "2026-01-02T03:04:05Z";
+  return { id, title: `chat ${id}`, last_text_at: at, opened_by_user: null, ...changes };
 }
 
 /** A page of chats. Without counts of its own every chat on it is of today. */
@@ -815,6 +816,7 @@ export function aChatPage(chats: ChatInList[], changes: Partial<ChatPage> = {}):
   return {
     chats,
     older: false,
+    by_whose: { own: every, shared: 0 },
     by_age: { every, today: every, week: every, older: 0 },
     ...changes,
   };

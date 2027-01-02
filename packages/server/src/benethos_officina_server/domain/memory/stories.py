@@ -22,12 +22,13 @@ from benethos_officina_server.domain.memory.listing import (
 )
 from benethos_officina_server.domain.memory.notes import console_in, notes_in
 from benethos_officina_server.domain.memory.refusals import UnknownPointError
+from benethos_officina_server.domain.places import need_right
 from benethos_officina_server.domain.points.handing_on import goes_up
 from benethos_officina_server.domain.points.lines import of_entry, origin_in
 from benethos_officina_server.domain.points.missing_work import work_missing
 from benethos_officina_server.domain.points.pins import characters, pinned_in
 from benethos_officina_server.domain.points.places import entries_that_go
-from benethos_officina_server.domain.rights import may_see
+from benethos_officina_server.domain.rights import Right
 from benethos_officina_server.domain.runs.reading import UnknownRunError
 from benethos_officina_server.domain.runs.states import is_at_end
 from benethos_officina_server.shared.memory import Change, Origin, Point
@@ -103,9 +104,9 @@ class PointStories:
         also when ``by`` does not see the run.
         """
         async with self._database.transaction() as data:
-            run = await data.runs.one(run_id)
-            if run is None or not may_see(by, run.private_to):
-                raise UnknownRunError(str(run_id))
+            await need_right(
+                data, Right.READ, "run", run_id, by=by, unknown=UnknownRunError
+            )
             points = await data.points.of_run(run_id, after=after, most=most)
             return await stories_of(data, points)
 
@@ -166,11 +167,14 @@ class PointStories:
     async def one(self, number: int, *, by: UUID) -> WholeStory:
         """Return a point with its originals. Raise ``UnknownPointError``.
 
-        One of a chat that ``by`` does not see is unknown.
+        One of a project or a chat that ``by`` does not read is unknown.
         """
         async with self._database.transaction() as data:
+            await need_right(
+                data, Right.READ, "point", number, by=by, unknown=UnknownPointError
+            )
             point = await data.points.one(number)
-            if point is None or not await _is_seen(data, point, by):
+            if point is None:
                 raise UnknownPointError(str(number))
             entries = await entries_that_go(data, point)
             chain = [point]
@@ -184,19 +188,6 @@ class PointStories:
                 originals=tuple(originals),
                 entries=tuple(await stories_of(data, entries)),
             )
-
-
-async def _is_seen(data: Transaction, point: Point, by: UUID | None) -> bool:
-    """Say whether a user sees a point.
-
-    No agent of a chat has a memory today. Should one get it, what it marks is for the
-    user of the chat alone.
-    """
-    if point.agent_id is None:
-        return True
-    run_id = await data.agents.run_of(point.agent_id)
-    run = None if run_id is None else await data.runs.one(run_id)
-    return run is None or may_see(by, run.private_to)
 
 
 async def stories_of(data: Transaction, points: Sequence[Point]) -> list[Story]:

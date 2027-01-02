@@ -15,7 +15,7 @@ from uuid import UUID
 
 from benethos_officina_common.users import Happened, Role
 from benethos_officina_server.data.storage.database import Database, Transaction
-from benethos_officina_server.domain.chats.leaving import LeftBehind, Stopped
+from benethos_officina_server.domain.chats.leaving import ChatNews, LeftBehind
 from benethos_officina_server.domain.rights import NotAllowedError
 from benethos_officina_server.domain.users.factors import Factors
 from benethos_officina_server.domain.users.names import checked_name, name_key
@@ -161,10 +161,11 @@ class Accounts:
 
         Off ends the sessions and the tokens, and stops what works or waits in the chats
         of the user. It needs no proof, since it closes a way in. On brings none of them
-        back.
+        back. Off also hides the chats from the others with an access, and on shows them
+        again.
         """
         _refuse_the_own(by, user_id)
-        stopped: Stopped = []
+        news = ChatNews()
         stored = None if off else await self._proofs.check(by, given)
         async with self._managing(by) as data:
             if stored is not None:
@@ -172,13 +173,15 @@ class Accounts:
             user = await _locked(data, user_id)
             if user.active == off:
                 if off:
-                    stopped = await self._left.stop_chats(data, user_id, by.id)
+                    news = await self._left.stop_chats(data, user_id, by.id)
+                else:
+                    news = await self._left.chats_seen_again(data, user_id)
                 await data.users.switch(user_id, active=not off)
                 await end_all(data, user_id)
                 kind = Happened.SWITCHED_OFF if off else Happened.SWITCHED_ON
                 await note(data, kind, given.address, user_id, by=by.id)
             account = await self._changed(data, user_id)
-        await self._left.tell(stopped)
+        await self._left.tell(news)
         return account
 
     async def give_one_time_password(
@@ -245,12 +248,12 @@ class Accounts:
             await self._proofs.still_holds(data, by, stored)
             await _locked(data, user_id)
             projects = await self._left.give_projects(data, user_id, next_owner, by.id)
-            stopped = await self._left.stop_chats(data, user_id, by.id)
+            news = await self._left.stop_chats(data, user_id, by.id)
             await data.users.remove(user_id)
             await note(data, Happened.USER_REMOVED, given.address, user_id, by=by.id)
         self._factors.forget_wrong_codes(user_id)
         self._left.tell_of_projects(projects)
-        await self._left.tell(stopped)
+        await self._left.tell(news)
 
     @asynccontextmanager
     async def _managing(self, by: User) -> AsyncIterator[Transaction]:
