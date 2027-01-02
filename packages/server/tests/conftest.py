@@ -6,7 +6,8 @@ import asyncio
 import inspect
 import secrets
 from collections.abc import AsyncIterator, Awaitable, Callable
-from contextlib import suppress
+from contextlib import AsyncExitStack, suppress
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from functools import partial
 from itertools import count
@@ -221,14 +222,10 @@ def stored_user_id(signed_in: Any, tables: str, let_in: Any) -> UUID:
 
 
 @pytest.fixture
-async def another_user_id(database: Database) -> UUID:
+def another_user_id(tables: str, let_in: Any) -> UUID:
     """A user beside the one of the test, who is no administrator."""
-    async with database.transaction() as data:
-        made = await data.users.add(
-            uuid4(), "Bo", "bo", "a hash", datetime.now(UTC), role=Role.USER
-        )
-    assert made is not None
-    return made.id
+    found: UUID = let_in(tables, name="Bo", role=Role.USER).user_id
+    return found
 
 
 @pytest.fixture
@@ -920,6 +917,39 @@ async def api(app: FastAPI, signed_in: Any) -> AsyncIterator[AsyncClient]:
         headers=signed_in.headers,
     ) as client:
         yield client
+
+
+@dataclass(frozen=True)
+class Somebody:
+    """A user beside the one of the test, and the page that asks for them."""
+
+    id: UUID
+    api: AsyncClient
+    # What the browser sends with a live connection.
+    headers: dict[str, str]
+
+
+LetSomebodyIn = Callable[..., Awaitable[Somebody]]
+
+
+@pytest.fixture
+async def somebody(
+    app: FastAPI, tables: str, let_in: Any
+) -> AsyncIterator[LetSomebodyIn]:
+    """Let further users in. Each has a page of the same server."""
+    async with AsyncExitStack() as pages:
+
+        async def enter(name: str, role: Role = Role.USER) -> Somebody:
+            signed = let_in(tables, name=name, role=role)
+            page = AsyncClient(
+                transport=ASGITransport(app=app),
+                base_url="http://127.0.0.1",
+                headers=signed.headers,
+            )
+            await pages.enter_async_context(page)
+            return Somebody(signed.user_id, page, signed.headers)
+
+        yield enter
 
 
 @pytest.fixture

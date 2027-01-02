@@ -27,7 +27,10 @@ from benethos_officina_common.states import (
 )
 from benethos_officina_server.data.storage.archives import archive_sizes
 from benethos_officina_server.data.storage.outside import threads_outside
-from benethos_officina_server.data.storage.project_access import in_readable
+from benethos_officina_server.data.storage.project_access import (
+    in_operable,
+    in_readable,
+)
 from benethos_officina_server.data.storage.projects import PROJECTS, project_of
 from benethos_officina_server.data.storage.run_states import AT_WORK
 from benethos_officina_server.data.storage.tables.memory import points
@@ -45,7 +48,10 @@ class ProjectListTable:
         self._connection = connection
 
     async def every(self, wanted: WantedProjects, *, by: UUID) -> list[ListedProject]:
-        """Return the wanted projects that a user reads, in the order of the names."""
+        """Return the wanted projects that a user reads, in the order of the names.
+
+        What waits is counted where the user decides on it.
+        """
         every = _counted(wanted.text, by)
         rows = await self._connection.execute(
             select(every)
@@ -124,6 +130,7 @@ def _counted(text: str, by: UUID) -> Subquery:
             func.count(waits.c.held_for).label("lines_waiting"),
             func.count(waits.c.result_state).label("results_waiting"),
         )
+        .where(in_operable(by, waits.c.project_id))
         .group_by(waits.c.project_id)
         .subquery()
     )
@@ -132,6 +139,7 @@ def _counted(text: str, by: UUID) -> Subquery:
         .where(points.c.level == PointLevel.PROJECT)
         .where(points.c.state == PointState.OFFERED)
         .where(points.c.for_person.is_(True))
+        .where(in_operable(by, points.c.project_id))
         .group_by(points.c.project_id)
         .subquery()
     )

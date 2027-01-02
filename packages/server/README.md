@@ -75,10 +75,11 @@ the `skill_folders`, and the `sealing` of what is stored encrypted.
 The test `tests/test_layers.py` holds these rules.
 
 `data/storage/project_access.py` says which projects a user reads, and in which the
-user lets agents work. Every list over several projects asks for the first: the
-projects, the overview with its counts, the search, the runs, what waits, the state, the
-skills and the live news. So do the move of a chat and `after` in the runs. The request
-that ends every pause acts on what it finds, so it asks for the second.
+user lets agents work. The lists over several projects ask for the first: the
+projects, the overview, the search, the runs, the state, the skills and the live news.
+So do the move of a chat and `after` in the runs. What waits for a person asks for the
+second, in its lists and in every count of it. So does the request that ends every pause,
+since it acts on what it finds.
 [Who has access to a project](#who-has-access-to-a-project) says who has which.
 `tests/test_project_access.py` names for each list which of the two it asks, leaves one
 project out and wants it in none of them. A new list without the id of a project is
@@ -653,6 +654,11 @@ and change them too. No other agent gets them.
 | `GET /api/waiting/results` | the results on which a person decides. No run waits for them. |
 | `GET /api/waiting/points` | the points for the memory of a project that a person decides on. No run waits for them. |
 
+Each holds what waits for the one who asks. That is what waits in the own chats and in the
+projects in which the user lets agents work. Who only reads a project has nothing of it in
+a list, and every count of what waits there is 0. The owner alone decides on a command and
+on a point. They still stand in the lists of a user who may write in the project.
+
 Each begins with what waits longest, and each takes a `project`. The live connection of
 the lists sends one change, `waiting`, for the first four, and `memory` for the last.
 The line of a console counts too, also when it is held since too many runs began with
@@ -918,7 +924,8 @@ the one that was opened last first.
 - `waiting` leaves the threads in which a question or a command waits for a person, those
   whose line is held while runs wait in it, and those on whose result a person decides. The
   `standing` of the second ones is `held`. That of a thread whose result the coordinator
-  checked is `to_confirm`.
+  checked is `to_confirm`. It leaves none to a user who only reads the project. How a thread
+  stands is the same for everybody.
 - `outside` leaves the threads whose work new threads do not start with, and that nobody is
   bringing in. That is a closed thread that left a commit, unless its result is brought in
   or on its way. A commit that was brought in before the thread was opened again does not

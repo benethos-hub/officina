@@ -1728,7 +1728,8 @@ export interface paths {
          * @description List threads of a project without its console, the newest first.
          *
          *     `title` is a part of the title. `after` is the id of the last thread that the
-         *     reader has. The threads that were opened before it follow.
+         *     reader has. The threads that were opened before it follow. With `waiting` there
+         *     are none in a project in which the reader does not let agents work.
          */
         get: operations["page_threads_api_projects__project_id__threads_page_get"];
         put?: never;

@@ -68,6 +68,7 @@ def add_list_routes(app: FastAPI, lists: Lists) -> None:
         responses={404: {"description": "Unknown project or thread"}},
     )
     async def page_threads(
+        by: By,
         project_id: UUID,
         state: ThreadFilter | None = None,
         opened_by: Opener | None = None,
@@ -78,11 +79,14 @@ def add_list_routes(app: FastAPI, lists: Lists) -> None:
         """List threads of a project without its console, the newest first.
 
         `title` is a part of the title. `after` is the id of the last thread that the
-        reader has. The threads that were opened before it follow.
+        reader has. The threads that were opened before it follow. With `waiting` there
+        are none in a project in which the reader does not let agents work.
         """
         wanted = WantedThreads(state=state, opened_by=opened_by, title=title.strip())
         try:
-            page = await lists.threads(project_id, wanted, after=after, most=most)
+            page = await lists.threads(
+                project_id, wanted, after=after, most=most, by=by
+            )
         except UnknownProjectError:
             raise unknown_project() from None
         except UnknownThreadError:

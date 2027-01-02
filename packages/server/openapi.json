@@ -4810,7 +4810,7 @@
     "/api/projects/{project_id}/threads/page": {
       "get": {
         "summary": "Page Threads",
-        "description": "List threads of a project without its console, the newest first.\n\n`title` is a part of the title. `after` is the id of the last thread that the\nreader has. The threads that were opened before it follow.",
+        "description": "List threads of a project without its console, the newest first.\n\n`title` is a part of the title. `after` is the id of the last thread that the\nreader has. The threads that were opened before it follow. With `waiting` there\nare none in a project in which the reader does not let agents work.",
         "operationId": "page_threads_api_projects__project_id__threads_page_get",
         "parameters": [
           {
