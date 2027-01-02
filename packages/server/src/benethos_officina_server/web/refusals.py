@@ -43,6 +43,8 @@ UNKNOWN_PROJECT: dict[int | str, dict[str, Any]] = {
     404: {"description": "Unknown project"}
 }
 UNKNOWN_CHAT: dict[int | str, dict[str, Any]] = {404: {"description": "Unknown chat"}}
+# What is said to one who lost a right after the server had asked for it.
+NO_MORE: Final = "You may not do this any more."
 # A live connection closes with this and the status that a request would get.
 _OF_LIVE: Final = 4000
 

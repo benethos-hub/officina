@@ -93,7 +93,7 @@ def access_at(by: UUID, place: Place) -> OwnAccess | None:
     """Say what a user has at a project or a chat. One who does not see it has nothing.
 
     An administrator has no more than others. ``data/storage/project_access.py`` says
-    the same of many projects.
+    the same of many projects, and ``data/storage/chat_access.py`` of many chats.
     """
     is_open = place.project_id is not None and not projects_are_private()
     if is_open or by == place.owner_id:
@@ -111,16 +111,6 @@ def may_use_waiting(by: UUID | None, sent_by: UUID | None) -> bool:
     Only the one who sent it may.
     """
     return by == sent_by
-
-
-def may_see(by: UUID | None, private_to: UUID | None) -> bool:
-    """Say whether a user sees a chat, or a run or a file of one, and may work with it.
-
-    Only the user who opened the chat does. An administrator sees no more than others.
-    ``private_to`` is that user. What belongs to a project has none and passes here.
-    ``access_at`` says what a user has there.
-    """
-    return private_to is None or by == private_to
 
 
 def is_owner(by: UUID, owner: UUID) -> bool:

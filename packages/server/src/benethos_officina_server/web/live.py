@@ -21,7 +21,6 @@ from starlette.websockets import WebSocketState
 from benethos_officina_common.messaging.signs import RequestSign
 from benethos_officina_common.runs import AgentChanged, Change
 from benethos_officina_common.texts import MAX_NUMBER
-from benethos_officina_server.domain.runs import live as live_news
 from benethos_officina_server.domain.runs import reading
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.reading import Reader, UnknownRunError
@@ -43,7 +42,7 @@ def add_live_routes(app: FastAPI, reader: Reader, live: Live) -> None:
                 message = (
                     sign_sent(one)
                     if isinstance(one, RequestSign)
-                    else _change_sent(one)
+                    else Change(**asdict(one))
                 )
                 await websocket.send_text(message.model_dump_json())
 
@@ -77,13 +76,6 @@ def add_live_routes(app: FastAPI, reader: Reader, live: Live) -> None:
                 await close_live(websocket, 404, "There is no run with this id.")
                 return
             await _until_closed(websocket, send(), end)
-
-
-def _change_sent(one: live_news.Change) -> Change:
-    """Return a change without the user who alone is told of it."""
-    fields = asdict(one)
-    del fields["private_to"]
-    return Change(**fields)
 
 
 async def _until_closed(

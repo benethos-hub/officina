@@ -3,20 +3,36 @@
 
 import { post } from "../api/post";
 import type { components } from "../api/schema";
+import type { Change } from "../api/types";
+import { apiPathOfChat } from "./chats";
 import { useLoaded } from "./loaded";
 import type { Loaded } from "./loaded";
+import { apiPathOfProject } from "./projects";
 
 export type Access = components["schemas"]["Access"];
 
 /** A user with an access. */
 export type Member = components["schemas"]["Member"];
 
-/** The server tells no change of an access. A card loads again after its own ones. */
-const never = () => false;
+/**
+ * Whether a change is news of the thing at an address. The server tells a given, changed or
+ * ended access of a chat as news of a thread, and of a project as news of that project.
+ */
+function tellsOf(change: Change, at: string): boolean {
+  if (change.what === "thread") {
+    return change.thread_id !== null && apiPathOfChat(change.thread_id) === at;
+  }
+  if (change.what !== "project" || change.project_id === null) return false;
+  return apiPathOfProject(change.project_id) === at;
+}
 
-/** The users with an access, in the order of their names. `stand` is new after a change. */
+/**
+ * The users with an access, in the order of their names. A card gives a new `stand` after
+ * its own changes, also after one that was refused.
+ */
 export function useMembers(at: string, stand: number): Loaded<{ members: Member[] }> {
-  return useLoaded<{ members: Member[] }>(`${at}/members`, never, { stand });
+  const concerns = (change: Change) => tellsOf(change, at);
+  return useLoaded<{ members: Member[] }>(`${at}/members`, concerns, { stand });
 }
 
 /** Give a user an access, or another one than before. */

@@ -76,7 +76,7 @@ PATHS: Final[Mapping[str, Needs]] = {
     "GET /api/state": _SIGN_IN,
     "GET /api/settings": _SIGN_IN,
     "PUT /api/settings": _ADMINISTER,
-    # Lists over all projects and the own chats. Each shows what its reader sees.
+    # Lists over all projects and chats. Each shows what its reader sees.
     "GET /api/projects": _SIGN_IN,
     "GET /api/chats": _SIGN_IN,
     "GET /api/runs": _SIGN_IN,

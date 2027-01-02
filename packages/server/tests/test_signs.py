@@ -36,7 +36,7 @@ def _sign(family: Any, **fields: Any) -> RequestSign:
 def _known(live: Live) -> list[RequestSign]:
     """Return what a page gets that opens now."""
     with live.changes() as changes:
-        return [sign for sign, _ in changes._signs.values()]
+        return list(changes._signs.values())
 
 
 async def test_a_page_that_opens_later_gets_the_newest_sign(

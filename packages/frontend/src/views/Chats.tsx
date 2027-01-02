@@ -1,4 +1,4 @@
-import type { ChatAge, ChatPage } from "../api/types";
+import type { ChatAge, ChatPage, Whose } from "../api/types";
 import { useState } from "react";
 import type { ReactNode } from "react";
 
@@ -9,8 +9,8 @@ import { LongList, useSoFar } from "../blocks/LongList";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import { Row, Rows } from "../blocks/Rows";
-import { countsByWhose, dayBegan, useChatPage } from "../live/chats";
-import type { ChatFilter, Whose } from "../live/chats";
+import { dayBegan, useChatPage } from "../live/chats";
+import type { ChatFilter } from "../live/chats";
 import { CHATS, NEW_CHAT, OVERVIEW, chatAddress } from "./address";
 import { Time } from "./Time";
 import { useWhoseChat } from "./whoseChat";
@@ -112,7 +112,7 @@ interface WhoseProps {
 
 /** The pick between the own chats and those of others. */
 function WhosePicks({ page, picked, pick }: WhoseProps) {
-  const counts = countsByWhose(page);
+  const counts = page.by_whose;
   return (
     <Picks
       label="Whose chats"

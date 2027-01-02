@@ -30,24 +30,22 @@ export type ProjectInList = Schemas["ProjectInList"];
 /** What the small search found, in groups. */
 export type Found = Schemas["Found"];
 /** A chat in a list, with the time of its newest text and with its owner. */
-export type ChatInList = Schemas["ChatInList"] & Pick<Schemas["Chat"], "opened_by_user">;
+export type ChatInList = Schemas["ChatInList"];
 /** The filters of the chats by the time of the newest text. */
 export type ChatAge = Schemas["ChatAge"];
 /**
  * One page of chats, how many each filter would show, and how many chats are the user's own
- * and how many are shared with them. Written by hand until the description of the API has
- * it.
+ * and how many are shared with them.
  */
-export type ChatPage = Omit<Schemas["ChatPage"], "chats"> & {
-  chats: ChatInList[];
-  by_whose: { own: number; shared: number };
-};
+export type ChatPage = Schemas["ChatPage"];
+/** The chats of the user, or those that others have shared with them. */
+export type Whose = Schemas["Whose"];
 /**
  * One chat with the line of its runs, the oldest first. Each text of a person is a run,
  * and the run names the files that went with the text. `access` says what the one who
- * asks is at it. It is written by hand until the description of the API has it.
+ * asks is at it.
  */
-export type Chat = Schemas["Chat"] & { access: OwnAccess };
+export type Chat = Schemas["Chat"];
 /** A file that the server took and that waits for its text. */
 export type FileTaken = Schemas["FileTaken"];
 /** A file that went with a text. The server hands its content out under its id. */

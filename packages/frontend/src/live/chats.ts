@@ -8,15 +8,13 @@ import type {
   ChatPage,
   MoveOfChat,
   Thread,
+  Whose,
 } from "../api/types";
 import { useLoaded } from "./loaded";
 import type { Loaded } from "./loaded";
 import { readSomeChats } from "./pages";
 
 const PATH = "/api/chats";
-
-/** The chats of the user, or those that others have shared with them. */
-export type Whose = "own" | "shared";
 
 /** Which chats a page asks for. */
 export interface ChatFilter {
@@ -49,11 +47,6 @@ export function useChatPage(filter: ChatFilter, most: number): Loaded<ChatPage> 
   return useLoaded<ChatPage>(`${PATH}?${asked.toString()}`, concerns, {
     read: readSomeChats,
   });
-}
-
-/** How many chats each pick of whose would show under the title that was given. */
-export function countsByWhose(page: ChatPage): Record<Whose, number> {
-  return page.by_whose;
 }
 
 /** How many chats the bar lists. */

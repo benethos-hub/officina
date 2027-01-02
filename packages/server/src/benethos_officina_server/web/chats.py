@@ -13,7 +13,7 @@ from pydantic import AwareDatetime
 
 from benethos_officina_common.lists import ChatPage, ChatsInPage
 from benethos_officina_common.runs import Run
-from benethos_officina_common.states import ChatAge
+from benethos_officina_common.states import ChatAge, Whose
 from benethos_officina_common.texts import Name
 from benethos_officina_common.threads import (
     Chat,
@@ -68,6 +68,7 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
     @app.get("/api/chats", responses=UNKNOWN_CHAT)
     async def page_chats(
         by: By,
+        whose: Whose = Whose.OWN,
         age: ChatAge | None = None,
         title: Annotated[Name, Query()] = "",
         day_began: DayBegan = None,
@@ -76,7 +77,8 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
     ) -> ChatPage:
         """List the own chats, the one with the newest text of a person first.
 
-        For the chat of another user every request answers that there is none.
+        With `shared` in `whose` it lists those of others to which the reader has
+        access. For every other chat each request answers that there is none.
 
         `title` is a part of the title. `day_began` is when the day of the reader
         began. `week` holds the last seven days, today included. `after` is the id of
@@ -84,6 +86,7 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
         """
         with refuse_unknown_chat():
             page = await chats.page(
+                whose=whose,
                 age=age,
                 title=title,
                 day_began=day_began,
@@ -142,7 +145,8 @@ def add_chat_routes(app: FastAPI, reader: Reader, chats: Chats) -> None:
         """Enter the next text of a person. It waits while the agent answers."""
         with refuse_gone(), refuse_unknown_chat(), refuse_waiting_files():
             run_id = await chats.write(chat_id, new.text, new.attachments, by=by)
-        return run_sent(await reader.run(run_id, by=by))
+        # It is entered. That counts also for a user whose access ends right now.
+        return run_sent(await reader.run_of_anybody(run_id))
 
 
 def _goal_of(move: MoveOfChat) -> UUID | ProjectForChat:

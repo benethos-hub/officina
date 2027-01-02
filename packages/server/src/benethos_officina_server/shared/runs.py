@@ -66,8 +66,6 @@ class Run(NewRun):
     # The users who entered it and who stopped it.
     entered_by_user: Named | None = None
     stopped_by_user: Named | None = None
-    # The user who alone sees it, since it belongs to a chat of that user.
-    private_to: UUID | None = None
 
 
 @dataclass(frozen=True)
@@ -246,6 +244,15 @@ class StoredCall:
     command: str | None = None
     # What the judge said about the command.
     reason: str | None = None
+
+
+@dataclass(frozen=True)
+class SaidToAgent:
+    """A message that an agent took, or its question with the answer to it."""
+
+    # The user who wrote the message or the answer.
+    by: UUID | None
+    texts: tuple[str, ...]
 
 
 @dataclass(frozen=True)

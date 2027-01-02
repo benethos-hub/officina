@@ -63,8 +63,6 @@ class GivenFile:
     named_before: str | None = None
     # The user who sent it.
     by_id: UUID | None = None
-    # The user who alone reads it: who sent it while it waits, and who opened its chat.
-    private_to: UUID | None = None
 
 
 @dataclass(frozen=True, kw_only=True)
