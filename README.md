@@ -165,6 +165,12 @@ The web interface runs in a second terminal. It is then at
 npm run dev --prefix packages/frontend
 ```
 
+This is the way for work on the interface. The server can also hand out the built pages
+itself, and the interface then opens at the address of the server. Its README says
+[how](packages/server/README.md#the-pages-of-the-web-interface). The
+[image of the server](containers/images/server/README.md) holds them, so one container
+serves the API and the interface.
+
 An agent needs a language model. Copy `.env.example` to `.env`, which Git
 ignores, and enter in the part of the worker what stands behind the names
 `default`, `sonnet` and `opus`. Most agents use `default`. The coordinator of a

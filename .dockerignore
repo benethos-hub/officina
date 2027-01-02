@@ -3,10 +3,12 @@
 **
 !pyproject.toml
 !uv.lock
+!assets/brand/icon.svg
 !config
 !containers/images/sandbox/libraries.txt
 !packages/client
 !packages/common
+!packages/frontend
 !packages/server
 !packages/worker
 
@@ -14,9 +16,14 @@
 **/__pycache__
 **/*.py[cod]
 **/*.egg-info
+**/node_modules
+**/dist
 **/tests
+**/*.test.ts
+**/*.test.tsx
 **/secrets
 **/.env
+**/.env.*
 **/*.env
 **/*.key
 **/*.pem

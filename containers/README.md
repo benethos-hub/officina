@@ -8,7 +8,7 @@ definition of an image, in folders laid out by purpose.
 | `development/gateway` | LiteLLM, the gateway to the language models, for a worker that runs from the repository |
 | `development/server` | PostgreSQL and NATS for a server that runs from the repository |
 | `images/sandbox` | the image of the sandbox, in which the shell commands of an agent run |
-| `images/server` | the image of the server |
+| `images/server` | the image of the server, which holds the built pages of the web interface too |
 | `images/worker` | the image of the worker |
 | `test-database` | PostgreSQL for the tests |
 | `test-nats-server` | NATS with JetStream for the tests |
