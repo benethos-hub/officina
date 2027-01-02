@@ -1144,8 +1144,8 @@ access.
 ## The files of a project
 
 A project has files beside its repository. What a person gives is an attachment, and what
-an agent saves is a result. The coordinator adds and changes an attachment too, when a
-person asks for it. The server keeps both in PostgreSQL.
+an agent saves is a result. The coordinator adds and changes an attachment too, when the
+owner of the project asks for it. The server keeps both in PostgreSQL.
 
 - A name is one word with an ending, such as `fees.csv`. Saving under a name that
   exists makes a new version, and the earlier ones stay.

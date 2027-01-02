@@ -290,7 +290,8 @@ Its README says how a project gets it through a Git server.
 
 - **Attachments.** Persons give the project files and links for its agents. They
   stand on the page "Context". Agents read them. Only the coordinator changes them, when
-  a person asks for it. It also adds a link to a source whose address a person wrote.
+  the owner of the project asks for it. It also adds a link to a source whose address the
+  owner wrote.
   - A file lies at the server.
   - A link leads to a source from outside, such as a page or a public Git repository. The
     agents read it under the name of the link.
@@ -346,8 +347,8 @@ leads to it.
   settings say otherwise. Agents that one agent lets work side by side need a free worker
   each as well.
 - The coordinator changes no file of a repository and runs no command. It saves and
-  changes files of the project. When a person asks for it, it also removes such a file
-  and changes the attachments and the instructions of the project.
+  changes files of the project. When the owner of the project asks for it, it also removes
+  such a file and changes the attachments and the instructions of the project.
 - It reads the files and folders of the repository that the settings name as papers,
   and nothing else there.
 - When a thread is closed with its result confirmed, the branch that new threads start
