@@ -293,6 +293,13 @@ joins two decisions.
 - The end of a thread does not start a run of the coordinator when
   there is nothing for it to do. It learns of the end with its next
   run. (2027-01-01)
+- A project has one owner. It is the user who entered it. Shared
+  ownership is not built for now. (2027-01-01)
+- The owner can hand a project over to another user. The credential
+  for the Git remote of the project is removed then. (2027-01-01)
+- An administrator who removes a user names the user who gets the
+  projects of the removed one. (2027-01-01)
+- Every user sees the names of all active users. (2027-01-01)
 - A user sees the own chats alone. An administrator sees no chats of
   other users either. (2026-12-31 and 2027-01-01)
 - For now a person attaches files to a text in the console and in a
