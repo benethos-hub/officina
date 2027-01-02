@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from typing import Any
 from uuid import uuid4
 
+import psycopg
 import pytest
 from psycopg.errors import ForeignKeyViolation, NotNullViolation
 from sqlalchemy import (
@@ -223,10 +224,18 @@ RULES: list[tuple[str, str, dict[str, Any], dict[str, Any]]] = [
 ]
 
 
+@pytest.fixture(scope="module")
+def empty_tables(tables: str) -> str:
+    """The address of the shared database, without what other tests left in it."""
+    with psycopg.connect(tables) as connection:
+        connection.execute(f"TRUNCATE {', '.join(metadata.tables)}")
+    return tables
+
+
 @pytest.fixture
-def connection(tables: str) -> Iterator[Connection]:
+def connection(empty_tables: str) -> Iterator[Connection]:
     """A connection whose rows are gone after the test."""
-    engine = create_engine(with_driver(tables), poolclass=NullPool)
+    engine = create_engine(with_driver(empty_tables), poolclass=NullPool)
     with engine.connect() as connection:
         yield connection
 
