@@ -113,6 +113,16 @@ test("the list names each user, how they stand and who one is", async () => {
   expect(rows[2]?.textContent).toBe("Saminvitednever signed in");
 });
 
+test("the page says which projects a user sees", async () => {
+  await open("#/users");
+  expect(
+    screen.getByText(
+      "Every user sees the own projects and those shared with that user." +
+        " That holds for an administrator too, who also manages the users.",
+    ),
+  ).toBeDefined();
+});
+
 test("a long list of users comes in parts", async () => {
   give(Array.from({ length: 25 }, (_, at) => anAccount(`u${String(at)}`, `n${String(at)}`)));
   await open("#/users");
@@ -240,6 +250,9 @@ test("what a user has open is ended, and the second factor needs the password", 
 test("a user is switched off after a question, and on again with the own password", async () => {
   await open("#/users/u2");
   await press("Switch off");
+  expect(screen.getByText(/^Switch Kim off\?/).textContent).toContain(
+    "The chats that they shared go out of sight until they are switched on again.",
+  );
   expect(server.sent).toEqual([]);
   give([anAccount("u2", "Kim", { state: "switched_off" })]);
   await press("Switch Kim off");
@@ -259,7 +272,9 @@ test("a user is switched off after a question, and on again with the own passwor
 test("a user is removed with the own password, and the page leads back to the list", async () => {
   await open("#/users/u2");
   await press("Remove");
-  expect(screen.getByText(/^Remove Kim for good\?/)).toBeDefined();
+  expect(screen.getByText(/^Remove Kim for good\?/).textContent).toContain(
+    "Their chats go out of sight, the shared ones too.",
+  );
   server.answers.set("/api/users/u2", {
     status: 403,
     body: { detail: "The password is wrong." },

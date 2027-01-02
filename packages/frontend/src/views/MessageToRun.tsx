@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import type { Agent } from "../api/types";
+import { useMay } from "./access";
 import { nameAgents } from "./AgentTree";
 import { atWork } from "./atWork";
 import { MessageField } from "./MessageField";
@@ -20,6 +21,7 @@ export function MessageToRun({ agents, projectId, hold, offer }: Props) {
   const [picked, setPicked] = useState<string | null>(null);
   // The agent for which something stands in the field.
   const [held, setHeld] = useState<string | null>(null);
+  const mayWrite = useMay("operate");
   const names = nameAgents(agents);
   const working = atWork(agents);
   // What stands in the field stays with its agent. Without that, the one that was picked
@@ -28,7 +30,7 @@ export function MessageToRun({ agents, projectId, hold, offer }: Props) {
     agents.find((one) => one.id === held) ??
     working.find((one) => one.id === picked) ??
     working[0];
-  if (agent === undefined) return null;
+  if (!mayWrite || agent === undefined) return null;
   const offered = working.includes(agent) ? working : [agent, ...working];
   return (
     <>

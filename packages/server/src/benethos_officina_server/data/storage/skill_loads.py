@@ -9,7 +9,7 @@ from uuid import UUID
 from sqlalchemy import Row, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from benethos_officina_server.data.storage.chats import seen_by
+from benethos_officina_server.data.storage.chat_access import seen_by
 from benethos_officina_server.data.storage.project_access import in_readable
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.threads import (

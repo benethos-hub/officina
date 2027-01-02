@@ -19,6 +19,7 @@ from benethos_officina_common.messaging.console import (
 from benethos_officina_common.messaging.tree import NotAllowed
 from benethos_officina_common.messaging.turns import Briefing
 from benethos_officina_common.states import RunState, ThreadKind
+from benethos_officina_common.users import Access
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.chats.chats import (
     ChatAtWorkError,
@@ -252,7 +253,7 @@ async def test_the_page_moves_a_chat(api: AsyncClient, chats: Chats, work: Any) 
     taken = await api.post(path, json={"new_project": {"name": "yard"}})
     assert (taken.status_code, taken.json()["detail"]) == (
         409,
-        "Another project has the name yard.",
+        "You have a project with the name yard.",
     )
     moved = await api.post(path, json={"project_id": project})
     assert moved.status_code == 200, moved.text
@@ -260,6 +261,42 @@ async def test_the_page_moves_a_chat(api: AsyncClient, chats: Chats, work: Any) 
     assert (await api.get(f"/api/threads/{chat}")).json() == moved.json()
     assert (await api.get(f"/api/chats/{chat}")).status_code == 404
     assert (await api.post(path, json={"project_id": project})).status_code == 404
+
+
+@pytest.mark.parametrize("where", ["own", "other"])
+async def test_a_chat_goes_where_its_user_can_write(
+    where: str, api: AsyncClient, work: Any, somebody: Any, give_access: Any
+) -> None:
+    bo = await somebody("Bo")
+    chat = (await bo.api.post("/api/chats", json={"text": "Heat pumps"})).json()
+    family = await work(UUID(chat["runs"][0]["id"]))
+    await family.finish(family.root, "Loud.")
+
+    async def project_of(page: AsyncClient) -> str:
+        made = await page.post("/api/projects", json={"name": "yard"})
+        return str(made.json()["id"])
+
+    async def move_to(project_id: object) -> tuple[int, str]:
+        body = {"project_id": str(project_id)}
+        answer = await bo.api.post(f"/api/chats/{chat['id']}/move", json=body)
+        return answer.status_code, answer.text
+
+    other, own = await project_of(api), await project_of(bo.api)
+    unknown = await move_to(uuid4())
+    assert unknown[0] == 404
+    assert await move_to(other) == unknown
+    await give_access(UUID(other), bo.id, Access.READ)
+    status, why = await move_to(other)
+    assert (status, "only where you can write" in why) == (403, True)
+    if where == "own":
+        assert (await move_to(own))[0] == 200
+        return
+    await give_access(UUID(other), bo.id, Access.WRITE)
+    status, moved = await move_to(other)
+    assert status == 200, moved
+    # It belongs to the project now, and the owner of that reads it.
+    for page in (api, bo.api):
+        assert (await page.get(f"/api/threads/{chat['id']}")).text == moved
 
 
 async def test_the_page_hears_why_a_chat_stays(api: AsyncClient, chats: Chats) -> None:

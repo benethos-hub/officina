@@ -5,6 +5,7 @@ import { Button, Buttons } from "../blocks/Button";
 import { Card, Fact, Facts } from "../blocks/Card";
 import { Check, Form, Input, Select } from "../blocks/Form";
 import { changeProject } from "../live/projects";
+import { useMay } from "./access";
 import { Credential } from "./Credential";
 import { GIT_SERVERS, GIT_SERVER_CHOICES, ON_NAMING, requestsAt } from "./gitServer";
 import { usePersons } from "./persons";
@@ -16,6 +17,7 @@ import { startsAt } from "./startsAt";
 export function RepositoryCard({ project }: { project: Project }) {
   const { inside } = usePersons();
   const [changing, setChanging] = useState(false);
+  const mayChange = useMay("own");
   const remote = project.remote ?? "";
   if (project.repository === null) {
     return (
@@ -28,6 +30,7 @@ export function RepositoryCard({ project }: { project: Project }) {
     <Card
       title="Repository"
       tools={
+        mayChange &&
         !changing && (
           <Button
             small
@@ -94,7 +97,7 @@ export function RepositoryCard({ project }: { project: Project }) {
               The push of a result needs a credential, and none is stored.
             </p>
           )}
-          {remote !== "" && <Credential key={remote} project={project} />}
+          {mayChange && remote !== "" && <Credential key={remote} project={project} />}
         </>
       )}
     </Card>

@@ -10,6 +10,7 @@ import { None, Section } from "../blocks/Page";
 import { Unfolds } from "../blocks/Unfold";
 import { canChangeMemory } from "../live/memory";
 import { useNotes } from "../live/notes";
+import { useMay } from "./access";
 import { NoteForm } from "./NoteForm";
 import { OneNote } from "./OneNote";
 
@@ -25,6 +26,7 @@ interface Props {
 export function NotesInMemory({ project, words, led }: Props) {
   const { data: notes, unknown } = useNotes(project.id);
   const [writing, setWriting] = useState(false);
+  const mayChange = useMay("own");
   // The server gives them all at once.
   const fitting = notes?.filter((note) => hasWords(note, words)) ?? null;
   const all = fitting?.length ?? null;
@@ -36,6 +38,7 @@ export function NotesInMemory({ project, words, led }: Props) {
       mark={all !== null && all > 0 && <Count of={all} />}
       tools={
         notes !== null &&
+        mayChange &&
         canChangeMemory(project) && (
           <Button
             small
@@ -51,7 +54,9 @@ export function NotesInMemory({ project, words, led }: Props) {
       led={led && notes !== null}
     >
       <p className="hint onpage">
-        Only the coordinator and you read these. It keeps them for its later runs.
+        {mayChange
+          ? "Only the coordinator and you read these. It keeps them for its later runs."
+          : "No agent but the coordinator reads these. It keeps them for its later runs."}
       </p>
       {writing && (
         <Card title="A new note">

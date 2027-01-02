@@ -18,6 +18,15 @@ export class FakeSocket {
     return found;
   }
 
+  /** The newest connection that follows a run, wherever it begins. */
+  static ofRun(id: string): FakeSocket {
+    const found = FakeSocket.all.findLast((one) =>
+      one.url.includes(`/api/live/runs/${id}?after=`),
+    );
+    if (found === undefined) throw new Error(`No WebSocket follows the run ${id}.`);
+    return found;
+  }
+
   onopen: (() => void) | null = null;
   onmessage: ((message: { data: string }) => void) | null = null;
   onclose: ((closed: { code: number }) => void) | null = null;

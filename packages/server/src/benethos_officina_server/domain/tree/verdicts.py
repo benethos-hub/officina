@@ -13,6 +13,7 @@ from benethos_officina_common.messaging.tree import (
 )
 from benethos_officina_common.states import AgentState
 from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.rights import Right
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.tree.messages import lock_run_of
@@ -71,10 +72,11 @@ class Verdicts:
     ) -> None:
         """Take the verdict of a person on one command. ``by`` is the user.
 
-        Raise ``UnknownReceiverError`` or ``NoSuchCommandError``.
+        The user has to own the project or the chat. Raise ``UnknownReceiverError``,
+        ``NotAllowedError`` or ``NoSuchCommandError``.
         """
         async with self._database.transaction() as data:
-            run = await lock_run_of(data, agent_id, by)
+            run = await lock_run_of(data, agent_id, Right.OWN, by=by)
             agent = await data.agents.lock(agent_id)
             call = await data.calls.one(agent_id, step, call_id)
             if (

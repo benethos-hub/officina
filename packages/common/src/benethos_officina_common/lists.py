@@ -111,16 +111,16 @@ class ProjectInList(Project):
 
     # The first filter that it fits. What needs a person comes first.
     standing: ProjectFilter
-    # How many questions, commands and pauses wait for a person, how many lines are held
-    # while runs wait in them, on how many results a person decides, and in how many
-    # threads any of it is.
+    # How many questions, commands and pauses wait for the one who asks, how many lines
+    # are held while runs wait in them, on how many results that user decides, and in
+    # how many threads any of it is.
     questions_waiting: int
     commands_waiting: int
     pauses_waiting: int
     lines_waiting: int
     results_waiting: int
     threads_waiting: int
-    # On how many points for its memory a person decides. They belong to no run.
+    # On how many points for its memory that user decides. They belong to no run.
     points_waiting: int
     # Whether the archives of its memory have reached their limit. That stops nothing.
     archive_full: bool
@@ -171,7 +171,7 @@ class ThreadInPage(Thread):
     # Whether one of them is at work.
     working: bool
     last_run: LastRun | None
-    # How many questions, commands and pauses wait for a person.
+    # How many questions, commands and pauses wait there, whoever decides on them.
     questions_waiting: int
     commands_waiting: int
     pauses_waiting: int
@@ -342,6 +342,8 @@ class ChatInList(BaseModel):
 
     id: UUID
     title: str
+    # Its owner.
+    opened_by_user: NamedUser | None
     # When a person wrote into it last.
     last_text_at: datetime
 
@@ -355,6 +357,14 @@ class ChatsByAge(BaseModel):
     older: int
 
 
+class ChatsByWhose(BaseModel):
+    """How many chats fit the title that was given, of every age."""
+
+    own: int
+    # Those of others, to which the one who asks has access.
+    shared: int
+
+
 class ChatPage(BaseModel):
     """Some of the chats, the one with the newest text first."""
 
@@ -362,6 +372,7 @@ class ChatPage(BaseModel):
     # Whether others follow. The id of the last one here asks for them.
     older: bool
     by_age: ChatsByAge
+    by_whose: ChatsByWhose
 
 
 ChatsInPage = Annotated[int, Field(ge=1, le=100)]

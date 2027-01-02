@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from benethos_officina_server.domain.chats.chats import Chats
+from benethos_officina_server.domain.chats.members import ChatMembers
 from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
 from benethos_officina_server.domain.memory.questions import PointQuestions
@@ -17,6 +18,7 @@ from benethos_officina_server.domain.projects.files_in_archive import EveryFile
 from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.links import Links
 from benethos_officina_server.domain.projects.listing import Lists
+from benethos_officina_server.domain.projects.members import ProjectMembers
 from benethos_officina_server.domain.projects.owners import Owners
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
@@ -44,6 +46,7 @@ class PartsOfWeb:
     reader: Reader
     projects: Projects
     owners: Owners
+    project_members: ProjectMembers
     credentials: Credentials
     files: Files
     removed_files: RemovedFiles
@@ -52,6 +55,7 @@ class PartsOfWeb:
     links: Links
     threads: Threads
     chats: Chats
+    chat_members: ChatMembers
     results: Results
     lists: Lists
     runs: Runs

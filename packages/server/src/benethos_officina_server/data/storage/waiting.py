@@ -9,6 +9,7 @@ from sqlalchemy import (
     ColumnElement,
     Row,
     Subquery,
+    and_,
     func,
     or_,
     select,
@@ -17,8 +18,11 @@ from sqlalchemy import (
 from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.states import AgentState, HeldFor, RunState, ThreadKind
-from benethos_officina_server.data.storage.chats import seen_by
-from benethos_officina_server.data.storage.project_access import in_readable
+from benethos_officina_server.data.storage.chat_access import writable_by
+from benethos_officina_server.data.storage.project_access import (
+    in_operable,
+    in_owned,
+)
 from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.data.storage.tables.threads import (
     agents,
@@ -41,17 +45,15 @@ class WaitingTable:
     async def every(
         self, project_id: UUID | None = None, *, by: UUID | None
     ) -> list[WaitingForPerson]:
-        """Return all of them that a user sees, or those of a project.
+        """Return all of them on which a user decides, or those of a project.
 
         The one that waits longest comes first. Without a user the server reads for
         itself. It then gets no chat, and every project.
         """
-        every = every_waiting(seen_by(by))
+        every = every_waiting(writable_by(None) if by is None else waits_for(by))
         query = select(every).order_by(
             every.c.since, every.c.agent_id, every.c.step, every.c.call_id
         )
-        if by is not None:
-            query = query.where(in_readable(by, every.c.project_id))
         if project_id is not None:
             query = query.where(every.c.project_id == project_id)
         rows = await self._connection.execute(query)
@@ -60,19 +62,36 @@ class WaitingTable:
     async def held_lines(
         self, project_id: UUID | None = None, *, by: UUID
     ) -> list[HeldLine]:
-        """Return the lines that are held while runs wait in them, in the same order."""
+        """Return the lines that are held while runs wait in them, in the same order.
+
+        They are those that the user may let go on.
+        """
         every = every_held_line()
-        query = select(every).where(in_readable(by, every.c.project_id))
+        query = select(every).where(in_operable(by, every.c.project_id))
         query = query.order_by(every.c.since, every.c.thread_id)
         if project_id is not None:
             query = query.where(every.c.project_id == project_id)
         return [_held(row) for row in await self._connection.execute(query)]
 
 
+def waits_for(by: UUID) -> ColumnElement[bool]:
+    """Leave the questions and the commands on which a user decides.
+
+    Who can write in the project or the chat answers a question. A command is for its
+    owner alone. The calls and their threads have to be in the query.
+    """
+    project_id, is_question = threads.c.project_id, calls.c.command.is_(None)
+    return and_(
+        writable_by(by),
+        in_operable(by, project_id),
+        or_(is_question, in_owned(by, project_id, threads.c.opened_by_id)),
+    )
+
+
 def every_waiting(which: ColumnElement[bool] | None = None) -> Subquery:
     """Select the open calls with a question or a command, and the run of each.
 
-    ``which`` is about their threads.
+    ``which`` is about them and their threads.
     """
     # An agent that waits did so with one of its last events.
     since = (

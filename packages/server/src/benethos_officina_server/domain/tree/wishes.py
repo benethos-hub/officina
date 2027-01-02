@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 
 from benethos_officina_common.messaging.turns import CompactionWish
 from benethos_officina_server.data.storage.database import Database, Transaction
+from benethos_officina_server.domain.rights import Right
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.states import is_at_end
 from benethos_officina_server.domain.tree.messages import (
@@ -36,7 +37,7 @@ class Wishes:
         """Ask an agent to compact its history. A second wish replaces the first.
 
         ``keep`` says what the summary has to hold. ``by`` is the user who asks. Raise
-        ``UnknownReceiverError`` or ``WishRefusedError``.
+        ``UnknownReceiverError``, ``NotAllowedError`` or ``WishRefusedError``.
         """
         async with self._database.transaction() as data:
             agent = await _locked(data, agent_id, by)
@@ -63,7 +64,7 @@ class Wishes:
         await self._live.tell(agent.run_id, run_changed=False)
 
     async def take_back(self, agent_id: UUID, *, by: UUID) -> None:
-        """Take a wish back. Raise ``UnknownReceiverError`` or ``WishRefusedError``."""
+        """Take a wish back. It raises the same as ``ask``."""
         async with self._database.transaction() as data:
             agent = await _locked(data, agent_id, by)
             if agent.wish is None:
@@ -83,9 +84,9 @@ async def _has_worked(data: Transaction, agent_id: UUID) -> bool:
     return await data.steps.messages_after(agent_id, mark) > (0 if mark else 1)
 
 
-async def _locked(data: Transaction, agent_id: UUID, by: UUID | None) -> Agent:
-    """Lock the run of an agent and then the agent. ``by`` has to see the run."""
-    await lock_run_of(data, agent_id, by)
+async def _locked(data: Transaction, agent_id: UUID, by: UUID) -> Agent:
+    """Lock the run of an agent and then the agent. ``by`` lets it work there."""
+    await lock_run_of(data, agent_id, Right.OPERATE, by=by)
     agent = await data.agents.lock(agent_id)
     if agent is None:
         raise UnknownReceiverError(str(agent_id))

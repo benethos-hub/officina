@@ -2,6 +2,7 @@ import type { Project, ResultOfThread, Thread } from "../api/types";
 import { HintedButton } from "../blocks/Button";
 import { NoField } from "../blocks/History";
 import { openAgain } from "../live/threads";
+import { useMay } from "./access";
 import { usePersons } from "./persons";
 import { onOpening } from "./result";
 import { useSending } from "./sending";
@@ -18,11 +19,12 @@ interface Props {
  */
 export function ClosedThread({ thread, project }: Props) {
   const { first } = usePersons();
+  const mayAct = useMay("operate");
   const closer = thread.closed_by_user;
   const onItsWay = ON_ITS_WAY[thread.result?.state ?? "not_asked"];
   const canOpen = onItsWay === undefined && project !== null && project.archived_at == null;
   return (
-    <NoField way={canOpen && <OpenAgain thread={thread} project={project} />}>
+    <NoField way={mayAct && canOpen && <OpenAgain thread={thread} project={project} />}>
       {/* The coordinator closes a thread too, and nobody is known for an old one. */}
       {closer == null ? "The thread is closed." : `${first(closer)} closed the thread.`} It
       takes no more tasks.

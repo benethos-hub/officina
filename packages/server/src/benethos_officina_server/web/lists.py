@@ -48,18 +48,20 @@ def add_list_routes(app: FastAPI, lists: Lists) -> None:
         """List projects with how each one stands, in the order of their names.
 
         Without `state` the archive is left out. `text` is a part of the name or of
-        the description.
+        the description. A project needs a person when something there waits for the
+        user who asks.
         """
         wanted = WantedProjects(state=state, text=text.strip())
-        return project_list_sent(await lists.projects(wanted, by=by))
+        return project_list_sent(await lists.projects(wanted, by=by), by)
 
     @app.get("/api/search")
     async def search(
         by: By, text: Annotated[Name, Query()], most: HitsInGroup = 10
     ) -> Found:
-        """Search projects by name and description, threads and the own chats by title.
+        """Search projects by name and description, threads and chats by title.
 
-        `most` is how many hits a group holds at most. An empty text finds nothing.
+        Only what the reader has access to is found. `most` is how many hits a group
+        holds at most. An empty text finds nothing.
         """
         return found_sent(await lists.search(text.strip(), most, by=by))
 
@@ -68,6 +70,7 @@ def add_list_routes(app: FastAPI, lists: Lists) -> None:
         responses={404: {"description": "Unknown project or thread"}},
     )
     async def page_threads(
+        by: By,
         project_id: UUID,
         state: ThreadFilter | None = None,
         opened_by: Opener | None = None,
@@ -78,11 +81,14 @@ def add_list_routes(app: FastAPI, lists: Lists) -> None:
         """List threads of a project without its console, the newest first.
 
         `title` is a part of the title. `after` is the id of the last thread that the
-        reader has. The threads that were opened before it follow.
+        reader has. The threads that were opened before it follow. With `waiting` they
+        are those in which something waits for the user who asks.
         """
         wanted = WantedThreads(state=state, opened_by=opened_by, title=title.strip())
         try:
-            page = await lists.threads(project_id, wanted, after=after, most=most)
+            page = await lists.threads(
+                project_id, wanted, after=after, most=most, by=by
+            )
         except UnknownProjectError:
             raise unknown_project() from None
         except UnknownThreadError:

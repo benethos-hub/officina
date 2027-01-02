@@ -12,7 +12,11 @@ from benethos_officina_server.domain.projects.projects import UnknownProjectErro
 from benethos_officina_server.domain.rights import NotAllowedError
 from benethos_officina_server.web.answers import project_sent
 from benethos_officina_server.web.asking import By
-from benethos_officina_server.web.refusals import UNKNOWN_PROJECT, unknown_project
+from benethos_officina_server.web.refusals import (
+    UNKNOWN_PROJECT,
+    refuse_gone,
+    unknown_project,
+)
 
 
 def add_owner_routes(app: FastAPI, owners: Owners) -> None:
@@ -27,10 +31,12 @@ def add_owner_routes(app: FastAPI, owners: Owners) -> None:
     async def hand_project_over(project_id: UUID, to: NextOwner, by: By) -> Project:
         """Give the own project to another user. The credential for its remote goes.
 
-        A program with a token does not do this.
+        The owner before can still write in it. A program with a token does not do this.
         """
         try:
-            return project_sent(await owners.hand_over(project_id, to.user_id, by=by))
+            with refuse_gone():
+                given = await owners.hand_over(project_id, to.user_id, by=by)
+            return project_sent(given, by)
         except UnknownProjectError:
             raise unknown_project() from None
         except NotAllowedError:

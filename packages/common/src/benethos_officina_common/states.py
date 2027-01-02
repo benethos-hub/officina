@@ -160,6 +160,14 @@ class ChatAge(StrEnum):
     OLDER = "older"
 
 
+class Whose(StrEnum):
+    """Whose chats a list holds."""
+
+    OWN = "own"
+    # Those of others, to which the one who asks has access.
+    SHARED = "shared"
+
+
 class ThreadKind(StrEnum):
     WORK = "work"
     # The thread in which the coordinator of a project works. A project has one.
@@ -218,6 +226,10 @@ class ProjectAct(StrEnum):
     THREAD_OPENED_AGAIN = "thread_opened_again"
     # The project got another owner.
     HANDED_OVER = "handed_over"
+    # Its owner let another user in, gave that user another access, or took it back.
+    SHARED = "shared"
+    ACCESS_CHANGED = "access_changed"
+    SHARE_ENDED = "share_ended"
 
 
 class NoticeReason(StrEnum):

@@ -10,12 +10,13 @@ from uuid import UUID, uuid4
 
 from benethos_officina_common.messaging.files import parts_of
 from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.places import need_right
 from benethos_officina_server.domain.projects.files import (
     FileRefusedError,
     UnknownFileError,
 )
 from benethos_officina_server.domain.repeating import repeat
-from benethos_officina_server.domain.rights import may_see, may_use_waiting
+from benethos_officina_server.domain.rights import Right, may_use_waiting
 from benethos_officina_server.domain.runs.given_files import MOST_IN_ONE_PLACE
 from benethos_officina_server.shared.files import GivenFile
 
@@ -71,12 +72,15 @@ class WaitingFiles:
     async def one(self, file_id: UUID, *, by: UUID) -> GivenFile:
         """Return a file by its id, or raise ``UnknownFileError``.
 
-        While it waits its sender alone reads it. In a chat it is who sees the chat, and
-        in a project everyone.
+        While it waits its sender alone reads it. From then on it is for those who read
+        the chat or the project.
         """
         async with self._database.transaction() as data:
+            await need_right(
+                data, Right.READ, "file", file_id, by=by, unknown=UnknownFileError
+            )
             file = await data.given_files.one(file_id)
-        if file is None or not may_see(by, file.private_to):
+        if file is None:
             raise UnknownFileError(str(file_id))
         return file
 

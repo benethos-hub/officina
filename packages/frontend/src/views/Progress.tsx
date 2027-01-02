@@ -1,12 +1,13 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import type { Agent, RunOfThread } from "../api/types";
-import { useTimeline } from "../live/events";
+import { AGENTS_ALONE, useTimeline } from "../live/events";
 import { useAnswer } from "../live/signs";
 import { nameAgents } from "./AgentTree";
 import { sayAnswer } from "./answers";
 import { atWork } from "./atWork";
 import { ContextUsed } from "./ContextUsed";
+import type { ReportAgents } from "./followedRuns";
 import { MessageToRun } from "./MessageToRun";
 import { Paused } from "./Paused";
 import { isAtWork } from "./result";
@@ -19,13 +20,16 @@ interface Props {
   takesMessages?: boolean;
   /** Put a text into the field for the next task. Left out where there is no field. */
   offer?: ((text: string) => void) | undefined;
+  /** Where the page wants to know the agents of the run. */
+  report?: ReportAgents | undefined;
 }
 
 /**
  * How far the agents of a run are that work now, and the field to write to them. Both go
  * away when the run ends. A field in which something stands stays until it is empty.
  */
-export function Progress({ run, projectId, takesMessages = true, offer }: Props) {
+export function Progress(props: Props) {
+  const { run, projectId, takesMessages = true, offer, report } = props;
   const [holds, setHolds] = useState(false);
   if (run.state !== "running" && !holds) return null;
   return (
@@ -35,6 +39,7 @@ export function Progress({ run, projectId, takesMessages = true, offer }: Props)
       takesMessages={takesMessages}
       hold={setHolds}
       offer={isAtWork([run]) ? undefined : offer}
+      report={report}
     />
   );
 }
@@ -47,10 +52,21 @@ interface OfRunProps {
   hold: (holds: boolean) => void;
   /** Put a text into the field for the next task. Left out while the run goes on. */
   offer: ((text: string) => void) | undefined;
+  report: ReportAgents | undefined;
 }
 
-function OfRun({ runId, projectId, takesMessages, hold, offer }: OfRunProps) {
-  const { agents } = useTimeline(runId);
+function OfRun({ runId, projectId, takesMessages, hold, offer, report }: OfRunProps) {
+  const { agents } = useTimeline(runId, AGENTS_ALONE);
+  useEffect(() => {
+    report?.(runId, agents);
+  }, [report, runId, agents]);
+  // The page follows the run no longer, so nothing of it waits there.
+  useEffect(
+    () => () => {
+      report?.(runId, []);
+    },
+    [report, runId],
+  );
   const names = nameAgents(agents);
   return (
     <>

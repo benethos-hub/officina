@@ -10,17 +10,17 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Coroutine
-from contextlib import aclosing
+from contextlib import aclosing, suppress
 from dataclasses import asdict
-from typing import Annotated
+from typing import Annotated, Final
 from uuid import UUID
 
 from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
+from starlette.websockets import WebSocketState
 
 from benethos_officina_common.messaging.signs import RequestSign
 from benethos_officina_common.runs import AgentChanged, Change
 from benethos_officina_common.texts import MAX_NUMBER
-from benethos_officina_server.domain.runs import live as live_news
 from benethos_officina_server.domain.runs import reading
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.runs.reading import Reader, UnknownRunError
@@ -29,6 +29,8 @@ from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.refusals import close_live
 
 After = Annotated[int, Query(ge=0, le=MAX_NUMBER)]
+# After a code below 4000 the page joins again, and loads what it shows anew.
+_JOIN_AGAIN: Final = 1000
 
 
 def add_live_routes(app: FastAPI, reader: Reader, live: Live) -> None:
@@ -40,16 +42,16 @@ def add_live_routes(app: FastAPI, reader: Reader, live: Live) -> None:
                 message = (
                     sign_sent(one)
                     if isinstance(one, RequestSign)
-                    else _change_sent(one)
+                    else Change(**asdict(one))
                 )
                 await websocket.send_text(message.model_dump_json())
 
         # Collected before the connection is accepted. The other side can
         # then load the lists and misses no change in between.
-        with live.changes(by=by) as changes:
+        with live.connection_of(by) as end, live.changes(by=by) as changes:
             await changes.begin()
             await websocket.accept()
-            await _until_closed(websocket, send())
+            await _until_closed(websocket, send(), end)
 
     @app.websocket("/api/live/runs/{run_id}")
     async def watch_run(
@@ -66,38 +68,38 @@ def add_live_routes(app: FastAPI, reader: Reader, live: Live) -> None:
                     await websocket.send_text(message.model_dump_json())
 
         await websocket.accept()
-        try:
-            await reader.run(run_id, by=by)
-        except UnknownRunError:
-            await close_live(websocket, 404, "There is no run with this id.")
-            return
-        await _until_closed(websocket, send())
-
-
-def _change_sent(one: live_news.Change) -> Change:
-    """Return a change without the user who alone is told of it."""
-    fields = asdict(one)
-    del fields["private_to"]
-    return Change(**fields)
+        # Counted before the look at the run. So no access ends unseen in between.
+        with live.connection_of(by) as end:
+            try:
+                await reader.run(run_id, by=by)
+            except UnknownRunError:
+                await close_live(websocket, 404, "There is no run with this id.")
+                return
+            await _until_closed(websocket, send(), end)
 
 
 async def _until_closed(
-    websocket: WebSocket, sending: Coroutine[None, None, None]
+    websocket: WebSocket, sending: Coroutine[None, None, None], end: asyncio.Event
 ) -> None:
-    """Send until the other side closes the connection."""
+    """Send until the other side closes the connection, or until it has to end."""
 
     async def receive() -> None:
         while (await websocket.receive())["type"] != "websocket.disconnect":
             pass
 
-    tasks = [asyncio.create_task(sending), asyncio.create_task(receive())]
+    parts = (sending, receive(), end.wait())
+    tasks = [asyncio.create_task(one) for one in parts]
     try:
         done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
         for task in done:
             await task
     except WebSocketDisconnect:
-        pass
+        return
     finally:
         for task in tasks:
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
+    if websocket.client_state == WebSocketState.CONNECTED:
+        # The other side can be gone by now.
+        with suppress(WebSocketDisconnect):
+            await websocket.close(_JOIN_AGAIN, "What you have access to has changed.")

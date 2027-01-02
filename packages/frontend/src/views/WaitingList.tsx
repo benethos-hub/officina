@@ -6,6 +6,7 @@ import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
 import { isLine, isOnPoints, isPause, isResult, useWaiting } from "../live/waiting";
 import type { Waiting } from "../live/waiting";
+import { MayDoAll } from "./access";
 import { LastAct } from "./LastAct";
 import { WaitingEntry, nameOf } from "./WaitingEntry";
 import { EveryPause } from "./WaitingPause";
@@ -52,54 +53,56 @@ export function WaitingList() {
   );
   const count = (of: Kind) => waiting.filter((one) => kindOf(one) === of).length;
   return (
-    <Page>
-      <PageHead
-        title="Waiting for you"
-        lead="Questions of the agents, commands that the check is unsure about, points for the memory of a project, lines that are held while something waits in them, agents that are paused until you put something in order, and results of threads. The oldest come first."
-      />
-      {waiting.length > 0 && (
-        <Tools slim>
-          <Picks
-            label="Kind"
-            choices={[
-              { value: "all", label: "All", count: waiting.length },
-              { value: "question", label: "Questions", count: count("question") },
-              { value: "command", label: "Commands", count: count("command") },
-              { value: "points", label: "Memory", count: count("points") },
-              { value: "line", label: "Held lines", count: count("line") },
-              { value: "pause", label: "Pauses", count: count("pause") },
-              { value: "result", label: "Results", count: count("result") },
-            ]}
-            picked={kind}
-            pick={setKind}
-          />
-          {projects.length > 1 && (
+    <MayDoAll>
+      <Page>
+        <PageHead
+          title="Waiting for you"
+          lead="Questions of the agents, commands that the check is unsure about, points for the memory of a project, lines that are held while something waits in them, agents that are paused until you put something in order, and results of threads. The oldest come first."
+        />
+        {waiting.length > 0 && (
+          <Tools slim>
             <Picks
-              label="Project"
-              named
-              choices={[{ value: "", label: "All" }, ...projects]}
-              picked={project}
-              pick={setChosen}
+              label="Kind"
+              choices={[
+                { value: "all", label: "All", count: waiting.length },
+                { value: "question", label: "Questions", count: count("question") },
+                { value: "command", label: "Commands", count: count("command") },
+                { value: "points", label: "Memory", count: count("points") },
+                { value: "line", label: "Held lines", count: count("line") },
+                { value: "pause", label: "Pauses", count: count("pause") },
+                { value: "result", label: "Results", count: count("result") },
+              ]}
+              picked={kind}
+              pick={setKind}
             />
-          )}
-        </Tools>
-      )}
-      <Sheet slim>
-        <Section title="What waits for you" bare>
-          <LastAct />
-          <Loading unknown={unknown}>
-            {!complete && waiting.length === 0 && "The list is loading."}
-          </Loading>
-          {waiting.length === 0 && complete && !unknown && <None>Nothing waits for you.</None>}
-          {waiting.length > 0 && shown.length === 0 && (
-            <None>Nothing of this kind waits for you.</None>
-          )}
-          <EveryPause pauses={shown.filter(isPause)} />
-          {shown.map((one) => (
-            <WaitingEntry key={nameOf(one)} one={one} />
-          ))}
-        </Section>
-      </Sheet>
-    </Page>
+            {projects.length > 1 && (
+              <Picks
+                label="Project"
+                named
+                choices={[{ value: "", label: "All" }, ...projects]}
+                picked={project}
+                pick={setChosen}
+              />
+            )}
+          </Tools>
+        )}
+        <Sheet slim>
+          <Section title="What waits for you" bare>
+            <LastAct />
+            <Loading unknown={unknown}>
+              {!complete && waiting.length === 0 && "The list is loading."}
+            </Loading>
+            {waiting.length === 0 && complete && !unknown && <None>Nothing waits for you.</None>}
+            {waiting.length > 0 && shown.length === 0 && (
+              <None>Nothing of this kind waits for you.</None>
+            )}
+            <EveryPause pauses={shown.filter(isPause)} />
+            {shown.map((one) => (
+              <WaitingEntry key={nameOf(one)} one={one} />
+            ))}
+          </Section>
+        </Sheet>
+      </Page>
+    </MayDoAll>
   );
 }

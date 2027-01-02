@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import type { Chat, FileOfText, RunOfThread, Thread } from "../api/types";
+import type { Chat, FileOfText, Project, RunOfThread, Thread } from "../api/types";
 import { App } from "../App";
 import {
   FakeServer,
@@ -20,9 +20,9 @@ beforeEach(() => {
   server = new FakeServer();
   server.gives.set("/api/chats", aChatPage([]));
   server.gives.set("/api/projects", [
-    aProject("invoice-export"),
-    aProject("old", { archived_at: "2026-01-02T03:04:05Z" }),
-    aProject("parking"),
+    own("invoice-export"),
+    own("old", { archived_at: "2026-01-02T03:04:05Z" }),
+    own("parking"),
   ]);
 });
 
@@ -33,6 +33,8 @@ afterEach(() => {
 });
 
 const PATH = "/api/chats/c1";
+/** The user whom a test reads the page as, unless it names one. */
+const READER = { id: "reader", name: "Reader" };
 const CHART: FileOfText = {
   id: "f1",
   name: "chart.png",
@@ -41,6 +43,11 @@ const CHART: FileOfText = {
   size: 2_000,
   named_before: null,
 };
+
+/** A project of the one who reads the page. */
+function own(name: string, changes: Partial<Project> = {}): Project {
+  return aProject(name, { owner: READER, ...changes });
+}
 
 function aText(place: number, changes: Partial<RunOfThread> = {}): RunOfThread {
   return aRunOf("c1", place, {
@@ -58,6 +65,7 @@ function give(runs: RunOfThread[]) {
     title: "Tables",
     opened_at: "2026-01-02T03:04:05Z",
     opened_by_user: null,
+    access: "owner",
     runs,
   };
   server.gives.set(PATH, chat);
@@ -90,9 +98,25 @@ test("the form offers the projects that take a chat and says what follows", asyn
   expect(follows()).toEqual([
     "The chat becomes a thread of invoice-export and leaves the list of the chats.",
     "The next task goes to the agents of the project. They get its instructions, and its repository when it has one.",
-    "From then on every user of this server sees the whole chat and its files, and there is no way back.",
+    "From then on everybody with access to the project sees the whole chat and its files, and there is no way back.",
   ]);
   expect(form.getByRole("button", { name: "Continue in invoice-export" })).toBeTruthy();
+});
+
+test("the projects in which the user can write are offered too, each with its owner", async () => {
+  const kim = { id: "u2", name: "Kim" };
+  server.gives.set("/api/projects", [
+    own("parking"),
+    aProject("parking-of-kim", { name: "parking", owner: kim, access: "write" }),
+    aProject("trains", { owner: kim, access: "read" }),
+  ]);
+  give([aText(1)]);
+  const form = await open();
+  const project = form.getByRole<HTMLSelectElement>("combobox", { name: "Project" });
+  expect([...project.options].map((option) => option.textContent)).toEqual([
+    "parking",
+    "parking, of Kim",
+  ]);
 });
 
 test("the chat goes into the picked project and the page shows its thread", async () => {

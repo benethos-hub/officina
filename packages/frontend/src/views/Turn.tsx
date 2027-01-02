@@ -6,10 +6,12 @@ import { Said } from "../blocks/History";
 import { Link } from "../blocks/Link";
 import { LongText } from "../blocks/LongText";
 import { takeOut } from "../live/threads";
+import { useMay } from "./access";
 import { runAddress } from "./address";
 import { Commit } from "./Commit";
 import { FileCards } from "./FileCards";
 import { FilesOfText } from "./FilesOfText";
+import type { ReportAgents } from "./followedRuns";
 import { Formatted } from "./Formatted";
 import { usePersons } from "./persons";
 import type { Persons } from "./persons";
@@ -29,10 +31,12 @@ interface Props {
   ofThread: string | null;
   /** Put a text into the field for the next task. Left out where there is no field. */
   offer: ((task: string) => void) | undefined;
+  /** Where the page wants to know the agents of the run while it works. */
+  report?: ReportAgents | undefined;
 }
 
 /** One run of a thread: what was asked for and what came of it. */
-export function Turn({ run, asks, ofThread, offer }: Props) {
+export function Turn({ run, asks, ofThread, offer, report }: Props) {
   const persons = usePersons();
   const { files } = run;
   return (
@@ -91,6 +95,7 @@ export function Turn({ run, asks, ofThread, offer }: Props) {
           projectId={run.project_id}
           takesMessages={run.purpose !== "request_to_merge"}
           offer={offer}
+          report={report}
         />
       </div>
     </article>
@@ -163,6 +168,7 @@ export function WhyFailed({ failure }: { failure: Failure }) {
 /** The button that takes a run out of its line before it begins. */
 function TakeOut({ run }: { run: RunOfThread }) {
   const { sending, failed, send } = useSending();
+  if (!useMay("operate")) return null;
   return (
     <>
       <Button
@@ -185,11 +191,12 @@ interface TooLateProps {
 
 /** A message that no agent took. It can become the next task. */
 export function TooLate({ message, offer }: TooLateProps) {
+  const mayAct = useMay("operate");
   return (
     <div className="note">
       <p>This message came too late for the run.</p>
       <p className="quoted">{message}</p>
-      {offer !== undefined && (
+      {mayAct && offer !== undefined && (
         <Button
           small
           onClick={() => {

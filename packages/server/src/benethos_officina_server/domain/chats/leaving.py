@@ -1,13 +1,14 @@
 """What becomes of the chats and the projects of a user who goes.
 
 What works in the chats is stopped when the user is removed or switched off. Nobody sees
-these chats afterwards, so nobody could stop an agent there. The projects go to another
-user when their owner is removed.
+these chats afterwards, also nobody with an access to one. So nobody could stop an agent
+there. The projects go to another user when their owner is removed.
 """
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
+from dataclasses import dataclass
 from uuid import UUID
 
 from benethos_officina_server.data.storage.database import Transaction
@@ -18,7 +19,17 @@ from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.domain.runs.runs import stop_run
 from benethos_officina_server.domain.tasks import Tasks
 
-Stopped = list[tuple[UUID, Effect]]
+
+@dataclass(frozen=True, kw_only=True)
+class ChatNews:
+    """What is told of the chats of a user, once the transaction has ended."""
+
+    # The runs that were stopped.
+    stopped: Sequence[tuple[UUID, Effect]] = ()
+    # The users who had an access to one of the chats and do not see it any more.
+    shut_out: Collection[UUID] = ()
+    # The chats that are there again for the users with an access.
+    back: Collection[UUID] = ()
 
 
 class ProjectsLeftError(Exception):
@@ -59,15 +70,16 @@ class LeftBehind:
             return []
         if to is None or not is_there:
             raise ProjectsLeftError(len(given), is_named=to is not None)
-        for project_id in given:
-            await give(data, project_id, to, by=by)
-        return given
+        for project in given:
+            await give(data, project, to, by=by)
+        return [one.id for one in given]
 
-    async def stop_chats(self, data: Transaction, user_id: UUID, by: UUID) -> Stopped:
+    async def stop_chats(self, data: Transaction, user_id: UUID, by: UUID) -> ChatNews:
         """Stop every run in the chats of a user that works or waits.
 
-        ``by`` is the user who does it to the other one. The user is locked, so no text
-        comes into the chats meanwhile. Return what ``tell`` needs.
+        ``by`` is the user who does it to the other one. The user is locked, and so are
+        the chats. So no text comes into them meanwhile, from nobody. Return what
+        ``tell`` needs.
         """
         chats = await data.chats.lock_of_user(user_id)
         stopped = []
@@ -76,14 +88,32 @@ class LeftBehind:
         for run in reversed(await data.runs.unfinished_in(chats)):
             await data.runs.stopped_by(run.id, by)
             stopped.append((run.id, await stop_run(data, self._catalog, run)))
-        return stopped
+        accesses = await data.chat_members.to_any(chats)
+        return ChatNews(stopped=stopped, shut_out={user for _, user in accesses})
+
+    async def chats_seen_again(self, data: Transaction, user_id: UUID) -> ChatNews:
+        """Find the chats that others see again, once their owner is switched on.
+
+        Return what ``tell`` needs.
+        """
+        chats = await data.chats.lock_of_user(user_id)
+        accesses = await data.chat_members.to_any(chats)
+        return ChatNews(back={chat for chat, _ in accesses})
 
     def tell_of_projects(self, given: Sequence[UUID]) -> None:
         """Tell of the projects that were given away, once the transaction has ended."""
         for project_id in given:
             self._live.put(Change("project", project_id=project_id))
 
-    async def tell(self, stopped: Stopped) -> None:
-        """Tell of the runs that were stopped, once the transaction has ended."""
-        for run_id, effect in stopped:
+    async def tell(self, news: ChatNews) -> None:
+        """Tell of the chats, once the transaction has ended.
+
+        Every live connection of a user who does not see one of them any more ends. No
+        news could tell the page of that user.
+        """
+        for run_id, effect in news.stopped:
             await pass_on(effect, run_id, self._tasks, self._live)
+        for chat_id in news.back:
+            self._live.put(Change("thread", thread_id=chat_id))
+        for user_id in news.shut_out:
+            self._live.end_connections_of(user_id)

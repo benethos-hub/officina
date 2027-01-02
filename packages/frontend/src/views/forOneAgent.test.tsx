@@ -30,6 +30,8 @@ let server: FakeServer;
 
 beforeEach(() => {
   server = new FakeServer();
+  // The acts of a run are those of its project, so the server gives it.
+  server.gives.set("/api/projects/parking", aProject("parking"));
 });
 
 afterEach(() => {
@@ -68,7 +70,7 @@ async function endThread() {
 }
 
 function change(run: string, ...agents: Agent[]) {
-  const socket = FakeSocket.to(`/api/live/runs/${run}?after=0`);
+  const socket = FakeSocket.ofRun(run);
   act(() => {
     for (const agent of agents) socket.send({ kind: "agent_changed", agent });
   });

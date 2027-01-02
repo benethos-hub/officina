@@ -5,13 +5,14 @@ import type { PausedForPerson } from "../api/types";
 import { Ask } from "../blocks/Ask";
 import { Button, Buttons } from "../blocks/Button";
 import type { Step } from "../blocks/PageHead";
+import { useMay } from "./access";
 import { useSending } from "./sending";
 import { Time } from "./Time";
 import { isForPerson, sayWhatHelps, sayWhy } from "./whyPaused";
 import type { ForPerson } from "./whyPaused";
 
 interface EntryProps {
-  pause: PausedForPerson;
+  pause: Pick<PausedForPerson, "agent_id" | "agent" | "pause_reason" | "since">;
   way?: Step[] | undefined;
 }
 
@@ -20,6 +21,7 @@ export function WaitingPause({ pause, way }: EntryProps) {
   // The entry goes away when the server says that the agent goes on.
   const [sent, setSent] = useState(false);
   const { sending, failed, send } = useSending();
+  const mayAct = useMay("operate");
   const { agent_id: id, agent, pause_reason: reason } = pause;
   if (!isForPerson(reason)) return null;
 
@@ -47,11 +49,13 @@ export function WaitingPause({ pause, way }: EntryProps) {
     >
       <h3>{sayWhy(reason)}</h3>
       <p>{sayWhatHelps(reason)}</p>
-      <Buttons>
-        <Button disabled={sending || sent} onClick={goOn}>
-          Let it go on
-        </Button>
-      </Buttons>
+      {mayAct && (
+        <Buttons>
+          <Button disabled={sending || sent} onClick={goOn}>
+            Let it go on
+          </Button>
+        </Buttons>
+      )}
       {failed !== null && <p role="alert">{failed}</p>}
     </Ask>
   );
@@ -68,6 +72,7 @@ export function EveryPause({ pauses }: { pauses: PausedForPerson[] }) {
 
 function AllOf({ reason, count }: { reason: ForPerson; count: number }) {
   const { sending, failed, send } = useSending();
+  const mayAct = useMay("operate");
 
   function letAllGoOn() {
     void send(async () => {
@@ -80,9 +85,11 @@ function AllOf({ reason, count }: { reason: ForPerson; count: number }) {
       <p>
         {sayWhy(reason)} {count} agents are paused.
       </p>
-      <Button small disabled={sending} onClick={letAllGoOn}>
-        Let all {count} go on
-      </Button>
+      {mayAct && (
+        <Button small disabled={sending} onClick={letAllGoOn}>
+          Let all {count} go on
+        </Button>
+      )}
       {failed !== null && <p role="alert">{failed}</p>}
     </div>
   );

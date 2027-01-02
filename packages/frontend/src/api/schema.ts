@@ -13,13 +13,13 @@ export interface paths {
         };
         /**
          * List Runs
-         * @description List the runs, the newest first, without those of the chats of others.
+         * @description List the runs of the projects and the chats that the reader has access to.
          *
-         *     `project` leaves those of a project. `at_work` leaves out those that wait in a
-         *     line or have ended. `after` is the id of the last run that the reader has. Those
-         *     that were entered before it follow. Without `most` at most 100 come, and with
-         *     `at_work` all of them. A run that writes the directory of a memory is in no
-         *     list. It is read under its own address.
+         *     The newest comes first. `project` leaves those of a project. `at_work` leaves
+         *     out those that wait in a line or have ended. `after` is the id of the last run
+         *     that the reader has. Those that were entered before it follow. Without `most` at
+         *     most 100 come, and with `at_work` all of them. A run that writes the directory
+         *     of a memory is in no list. It is read under its own address.
          */
         get: operations["list_runs_api_runs_get"];
         put?: never;
@@ -90,9 +90,10 @@ export interface paths {
         };
         /**
          * List What Waits
-         * @description List every question and every command that waits for a person.
+         * @description List every question and every command that waits for the user.
          *
-         *     Those of the chats of others are left out. `project` leaves those of a project.
+         *     They come from the projects and the chats in which the user can write. A command
+         *     is for the owner alone. `project` leaves those of a project.
          */
         get: operations["list_what_waits_api_waiting_get"];
         put?: never;
@@ -114,8 +115,8 @@ export interface paths {
          * List Held Lines
          * @description List every thread whose line is held while runs wait in it.
          *
-         *     A person or the coordinator of the project lets it go on. No agent waits there.
-         *     `project` leaves those of a project.
+         *     The user can let each of them go on. So can the coordinator of its project. No
+         *     agent waits there. `project` leaves those of a project.
          */
         get: operations["list_held_lines_api_waiting_lines_get"];
         put?: never;
@@ -135,7 +136,7 @@ export interface paths {
         };
         /**
          * List Waiting Results
-         * @description List every result on which a person decides. No run waits there.
+         * @description List every result on which the user decides. No run waits there.
          *
          *     The coordinator checked one, and a person closes its thread with it or without
          *     it. Or somebody took one, and it is not at the Git server of its project, or not
@@ -160,11 +161,11 @@ export interface paths {
         };
         /**
          * List Waiting Pauses
-         * @description List every paused agent that waits for a person.
+         * @description List every paused agent that waits for the user.
          *
          *     Money, a key or the model is the reason. An agent whose provider is away goes on
-         *     by itself and is not here. Those of the chats of others are left out. `project`
-         *     leaves those of a project.
+         *     by itself and is not here. They come from the projects and the chats in which
+         *     the user can write. `project` leaves those of a project.
          */
         get: operations["list_waiting_pauses_api_waiting_pauses_get"];
         put?: never;
@@ -806,6 +807,8 @@ export interface paths {
         /**
          * Enter Project
          * @description Enter a project. It belongs to the user who does it.
+         *
+         *     Two users can give their projects the same name.
          */
         post: operations["enter_project_api_projects_post"];
         delete?: never;
@@ -848,7 +851,7 @@ export interface paths {
          * Archive Project
          * @description Archive a project. All of it can still be read, and it takes no task.
          *
-         *     Its name is free for another project.
+         *     Its name is free for another project of its owner.
          */
         post: operations["archive_project_api_projects__project_id__archive_post"];
         delete?: never;
@@ -870,7 +873,7 @@ export interface paths {
          * Take Project Back
          * @description Take a project out of the archive.
          *
-         *     It needs another name when a project has its own by now.
+         *     It needs another name when its owner has a project with its own by now.
          */
         post: operations["take_project_back_api_projects__project_id__take_back_post"];
         delete?: never;
@@ -891,7 +894,7 @@ export interface paths {
          * Hand Project Over
          * @description Give the own project to another user. The credential for its remote goes.
          *
-         *     A program with a token does not do this.
+         *     The owner before can still write in it. A program with a token does not do this.
          */
         put: operations["hand_project_over_api_projects__project_id__owner_put"];
         post?: never;
@@ -1328,8 +1331,8 @@ export interface paths {
          * Load File Of Text
          * @description Hand a file out by its id, as a download. A picture says its kind.
          *
-         *     Until a text takes it along, its sender alone reads it. In a chat it is the user
-         *     whose chat it is.
+         *     Until a text takes it along, its sender alone reads it. From then on it is for
+         *     those who read the chat or the project.
          */
         get: operations["load_file_of_text_api_files__file_id__content_get"];
         put?: never;
@@ -1586,7 +1589,8 @@ export interface paths {
          * Page Chats
          * @description List the own chats, the one with the newest text of a person first.
          *
-         *     For the chat of another user every request answers that there is none.
+         *     With `shared` in `whose` it lists those of others to which the reader has
+         *     access. For every other chat each request answers that there is none.
          *
          *     `title` is a part of the title. `day_began` is when the day of the reader
          *     began. `week` holds the last seven days, today included. `after` is the id of
@@ -1639,8 +1643,8 @@ export interface paths {
          * Move Chat
          * @description Take a chat into a project. It is a thread there, with the same id.
          *
-         *     There is no way back. The server refuses it while a run of the chat works or
-         *     waits.
+         *     The user has to own the project, or to write in it. There is no way back. The
+         *     server refuses it while a run of the chat works or waits.
          */
         post: operations["move_chat_api_chats__chat_id__move_post"];
         delete?: never;
@@ -1669,6 +1673,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/projects/{project_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Members Of Project
+         * @description List who has access to a project beside its owner.
+         *
+         *     They come in the order of the names.
+         */
+        get: operations["list_members_of_project_api_projects__project_id__members_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/projects/{project_id}/members/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give Access To Project
+         * @description Give another user access to the own project, or change the one of that user.
+         *
+         *     It is to read the project, or to write in it. Who writes can read, and lets the
+         *     agents there work. The owner alone changes the project itself.
+         */
+        put: operations["give_access_to_project_api_projects__project_id__members__user_id__put"];
+        post?: never;
+        /**
+         * End Access To Project
+         * @description End the access of a user to the own project. One without access stays so.
+         *
+         *     Every live connection of the user closes with a code below 4000, and the user
+         *     can join again.
+         */
+        delete: operations["end_access_to_project_api_projects__project_id__members__user_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chats/{chat_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Members Of Chat
+         * @description List who has access to a chat beside its owner, in the order of the names.
+         */
+        get: operations["list_members_of_chat_api_chats__chat_id__members_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chats/{chat_id}/members/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give Access To Chat
+         * @description Give another user access to the own chat, or change the one of that user.
+         *
+         *     With `read` that user reads the chat. With `write` the user writes into it too,
+         *     and stops its runs. The chat then stands in the list of that user.
+         */
+        put: operations["give_access_to_chat_api_chats__chat_id__members__user_id__put"];
+        post?: never;
+        /**
+         * End Access To Chat
+         * @description End the access of a user to the own chat. One without access stays so.
+         *
+         *     Every live connection of the user closes with a code below 4000, and the user
+         *     can join again.
+         */
+        delete: operations["end_access_to_chat_api_chats__chat_id__members__user_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/overview/projects": {
         parameters: {
             query?: never;
@@ -1681,7 +1787,8 @@ export interface paths {
          * @description List projects with how each one stands, in the order of their names.
          *
          *     Without `state` the archive is left out. `text` is a part of the name or of
-         *     the description.
+         *     the description. A project needs a person when something there waits for the
+         *     user who asks.
          */
         get: operations["list_standing_projects_api_overview_projects_get"];
         put?: never;
@@ -1701,9 +1808,10 @@ export interface paths {
         };
         /**
          * Search
-         * @description Search projects by name and description, threads and the own chats by title.
+         * @description Search projects by name and description, threads and chats by title.
          *
-         *     `most` is how many hits a group holds at most. An empty text finds nothing.
+         *     Only what the reader has access to is found. `most` is how many hits a group
+         *     holds at most. An empty text finds nothing.
          */
         get: operations["search_api_search_get"];
         put?: never;
@@ -1726,7 +1834,8 @@ export interface paths {
          * @description List threads of a project without its console, the newest first.
          *
          *     `title` is a part of the title. `after` is the id of the last thread that the
-         *     reader has. The threads that were opened before it follow.
+         *     reader has. The threads that were opened before it follow. With `waiting` they
+         *     are those in which something waits for the user who asks.
          */
         get: operations["page_threads_api_projects__project_id__threads_page_get"];
         put?: never;
@@ -1941,7 +2050,7 @@ export interface paths {
         };
         /**
          * List Point Questions
-         * @description List the points for the memory of a project that a person decides on.
+         * @description List the points for the memory of the own projects that a person decides on.
          *
          *     No run waits for them. `project` leaves those of a project.
          */
@@ -2345,7 +2454,7 @@ export interface paths {
          * End Every Pause
          * @description Let all agents go on now that are paused for this reason.
          *
-         *     Those of the chats of others stay paused.
+         *     It ends the pauses that the user could end one by one.
          */
         post: operations["end_every_pause_api_agents_go_on_post"];
         delete?: never;
@@ -2364,6 +2473,12 @@ export interface components {
          * @enum {string}
          */
         Ability: "model" | "search" | "commands" | "repository";
+        /**
+         * Access
+         * @description What the owner of a project or a chat gives to another user.
+         * @enum {string}
+         */
+        Access: "read" | "write";
         /**
          * Account
          * @description A user, as an administrator sees them.
@@ -3189,6 +3304,7 @@ export interface components {
              */
             opened_at: string;
             opened_by_user: components["schemas"]["NamedUser"] | null;
+            access: components["schemas"]["OwnAccess"];
             /** Runs */
             runs: components["schemas"]["RunOfThread"][];
         };
@@ -3238,6 +3354,7 @@ export interface components {
             id: string;
             /** Title */
             title: string;
+            opened_by_user: components["schemas"]["NamedUser"] | null;
             /**
              * Last Text At
              * Format: date-time
@@ -3254,6 +3371,7 @@ export interface components {
             /** Older */
             older: boolean;
             by_age: components["schemas"]["ChatsByAge"];
+            by_whose: components["schemas"]["ChatsByWhose"];
         };
         /**
          * ChatsByAge
@@ -3268,6 +3386,16 @@ export interface components {
             week: number;
             /** Older */
             older: number;
+        };
+        /**
+         * ChatsByWhose
+         * @description How many chats fit the title that was given, of every age.
+         */
+        ChatsByWhose: {
+            /** Own */
+            own: number;
+            /** Shared */
+            shared: number;
         };
         /** Check */
         Check: {
@@ -3849,6 +3977,13 @@ export interface components {
          * @enum {string}
          */
         GitServer: "forgejo" | "gitea" | "gitlab" | "github";
+        /**
+         * GivenAccess
+         * @description What the owner gives to one user.
+         */
+        GivenAccess: {
+            access: components["schemas"]["Access"];
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -4034,6 +4169,27 @@ export interface components {
              */
             until: string;
             user: components["schemas"]["Account"];
+        };
+        /**
+         * Member
+         * @description A user to whom the owner gave access.
+         */
+        Member: {
+            user: components["schemas"]["NamedUser"];
+            access: components["schemas"]["Access"];
+            /**
+             * Shared At
+             * Format: date-time
+             */
+            shared_at: string;
+        };
+        /**
+         * MemberList
+         * @description Who has access beside the owner, in the order of the names.
+         */
+        MemberList: {
+            /** Members */
+            members: components["schemas"]["Member"][];
         };
         /**
          * MemoryArchive
@@ -4754,6 +4910,12 @@ export interface components {
             entries: components["schemas"]["Point"][];
         };
         /**
+         * OwnAccess
+         * @description What the one who asks has at a project or a chat.
+         * @enum {string}
+         */
+        OwnAccess: "owner" | "write" | "read";
+        /**
          * OwnSecondFactor
          * @description What the own user has as a second factor.
          */
@@ -5232,6 +5394,9 @@ export interface components {
              */
             id: string;
             owner: components["schemas"]["NamedUser"];
+            access: components["schemas"]["OwnAccess"];
+            /** Shared */
+            shared: boolean;
             /** Name */
             name: string;
             /** Description */
@@ -5290,7 +5455,7 @@ export interface components {
          * @description What a person did with a project itself.
          * @enum {string}
          */
-        ProjectAct: "entered" | "changed" | "archived" | "taken_back" | "link_added" | "link_changed" | "link_removed" | "credential_set" | "credential_removed" | "file_removed" | "file_brought_back" | "file_deleted" | "archive_cleared" | "chat_taken_in" | "repository_packed" | "result_asked_for" | "result_left" | "thread_opened_again" | "handed_over";
+        ProjectAct: "entered" | "changed" | "archived" | "taken_back" | "link_added" | "link_changed" | "link_removed" | "credential_set" | "credential_removed" | "file_removed" | "file_brought_back" | "file_deleted" | "archive_cleared" | "chat_taken_in" | "repository_packed" | "result_asked_for" | "result_left" | "thread_opened_again" | "handed_over" | "shared" | "access_changed" | "share_ended";
         /**
          * ProjectChange
          * @description What a person changes in a project. A field that is left out stays.
@@ -5514,6 +5679,9 @@ export interface components {
              */
             id: string;
             owner: components["schemas"]["NamedUser"];
+            access: components["schemas"]["OwnAccess"];
+            /** Shared */
+            shared: boolean;
             /** Name */
             name: string;
             /** Description */
@@ -6989,6 +7157,12 @@ export interface components {
             /** Output Tokens */
             output_tokens: number;
         };
+        /**
+         * Whose
+         * @description Whose chats a list holds.
+         * @enum {string}
+         */
+        Whose: "own" | "shared";
         /** Workflow */
         Workflow: {
             /** Name */
@@ -10747,6 +10921,7 @@ export interface operations {
     page_chats_api_chats_get: {
         parameters: {
             query?: {
+                whose?: components["schemas"]["Whose"];
                 age?: components["schemas"]["ChatAge"] | null;
                 title?: string;
                 day_began?: string | null;
@@ -10930,6 +11105,13 @@ export interface operations {
                     "application/json": components["schemas"]["Thread"];
                 };
             };
+            /** @description The user can only read the project */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Unknown chat or project */
             404: {
                 headers: {
@@ -10988,6 +11170,298 @@ export interface operations {
             };
             /** @description A file cannot go along */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_members_of_project_api_projects__project_id__members_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberList"];
+                };
+            };
+            /** @description A program with a token does not do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown project */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    give_access_to_project_api_projects__project_id__members__user_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GivenAccess"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
+                };
+            };
+            /** @description Only the owner does this, and no program with a token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown project */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user is not active, or is the owner */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_access_to_project_api_projects__project_id__members__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only the owner does this, and no program with a token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown project */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_members_of_chat_api_chats__chat_id__members_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MemberList"];
+                };
+            };
+            /** @description A program with a token does not do this */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown chat */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    give_access_to_chat_api_chats__chat_id__members__user_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GivenAccess"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Member"];
+                };
+            };
+            /** @description Only the owner does this, and no program with a token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown chat */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The user is not active, or is the owner */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    end_access_to_chat_api_chats__chat_id__members__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chat_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Only the owner does this, and no program with a token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown chat */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

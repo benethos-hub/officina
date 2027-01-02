@@ -16,6 +16,7 @@ from benethos_officina_common.messaging.events import Event
 from benethos_officina_common.messaging.signs import RequestSign
 from benethos_officina_common.messaging.tree import Answer
 from benethos_officina_common.messaging.turns import BeginTurn, Task
+from benethos_officina_common.texts import MAX_NUMBER
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.console.conversation import SummarySizes
@@ -405,6 +406,34 @@ async def test_a_watcher_gets_the_agent_each_time_it_changes(
         await system.add(make_event(task.run_id, 1))
         await system.add(make_event(task.run_id, 2, "agent_finished"))
         assert await state() == "finished"
+
+
+async def test_a_watcher_after_the_largest_position_gets_the_agents_alone(
+    system: System,
+    start: Callable[..., Awaitable[Task]],
+    turns: Turns,
+    make_event: Callable[..., Event],
+) -> None:
+    """A page that shows nothing of the events of a run joins so."""
+
+    async def until(state: str) -> None:
+        async with asyncio.timeout(5):
+            while True:
+                message = json.loads(await connection.recv())
+                # An event has a kind of its own, so one would fail the test.
+                assert message["kind"] == "agent_changed"
+                if message["agent"]["state"] == state:
+                    return
+
+    task = await start()
+    async with system.watch(task.run_id, after=MAX_NUMBER) as connection:
+        await until("ready")
+        await turns.begin(BeginTurn(id=uuid4(), task=task))
+        await until("working")
+        await system.add(make_event(task.run_id, 1))
+        await system.add(make_event(task.run_id, 2, "agent_finished"))
+        await until("finished")
+        assert await _is_silent(connection)
 
 
 async def test_an_unknown_run_closes_the_connection(system: System) -> None:

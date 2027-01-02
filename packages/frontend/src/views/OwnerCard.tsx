@@ -5,7 +5,7 @@ import { Button, Buttons } from "../blocks/Button";
 import { Card } from "../blocks/Card";
 import { Form } from "../blocks/Form";
 import { handProjectOver } from "../live/projects";
-import { useUser } from "../live/session";
+import { useMay } from "./access";
 import { NextOwner } from "./NextOwner";
 import { usePersons } from "./persons";
 import { useSending } from "./sending";
@@ -13,10 +13,10 @@ import { useSending } from "./sending";
 /** Who owns the project. The owner can give it to another user here. */
 export function OwnerCard({ project }: { project: Project }) {
   const { first } = usePersons();
-  const own = useUser().id;
+  const mayOwn = useMay("own");
   const [giving, setGiving] = useState(false);
   const { owner } = project;
-  if (owner.id !== own) {
+  if (!mayOwn) {
     return (
       <Card title="Owner">
         <p>
@@ -72,7 +72,8 @@ function HandOver({ project, owner, close }: HandOverProps) {
     <Form label="Hand the project over" send={give}>
       <NextOwner label="New owner" before={owner.id} picked={next} pick={setNext} />
       <p>
-        You can go on working in the project. Only the new owner can give it back to you.
+        You keep writing access, until the new owner ends it. You can then set the agents to
+        work, and you change no setting. Only the new owner can give the project back to you.
       </p>
       {project.remote !== null && (
         <p>

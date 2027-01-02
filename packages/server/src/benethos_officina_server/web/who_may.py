@@ -128,7 +128,7 @@ class WhoMay:
             except ValidationError as error:
                 told = [{**one, "loc": ("path", name)} for one in error.errors()]
                 return _Refusal(422, wrong_fields(told))
-            place = await self._places.of(thing, id_)
+            place = await self._places.of(thing, id_, by=asks.user.id)
         connection.state.place = place
         match has_right(asks.user, right, place):
             case Ruling.ALLOWED:

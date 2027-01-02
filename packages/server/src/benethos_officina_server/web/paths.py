@@ -28,6 +28,7 @@ _OPERATE = Needs(Right.OPERATE)
 _OWN = Needs(Right.OWN)
 # What makes a way in, or tells of one, and what changes all projects at once.
 _IN_PERSON = Needs(Right.SIGN_IN, token=False)
+_READ_IN_PERSON = Needs(Right.READ, token=False)
 _OWN_IN_PERSON = Needs(Right.OWN, token=False)
 _ADMINISTER = Needs(Right.ADMINISTER, token=False)
 
@@ -75,7 +76,7 @@ PATHS: Final[Mapping[str, Needs]] = {
     "GET /api/state": _SIGN_IN,
     "GET /api/settings": _SIGN_IN,
     "PUT /api/settings": _ADMINISTER,
-    # Lists over all projects and the own chats. Each shows what its reader sees.
+    # Lists over all projects and chats. Each shows what its reader sees.
     "GET /api/projects": _SIGN_IN,
     "GET /api/chats": _SIGN_IN,
     "GET /api/runs": _SIGN_IN,
@@ -102,6 +103,9 @@ PATHS: Final[Mapping[str, Needs]] = {
     "POST /api/projects/{project_id}/archive": _OWN,
     "POST /api/projects/{project_id}/take-back": _OWN,
     "PUT /api/projects/{project_id}/owner": _OWN_IN_PERSON,
+    "GET /api/projects/{project_id}/members": _READ_IN_PERSON,
+    "PUT /api/projects/{project_id}/members/{user_id}": _OWN_IN_PERSON,
+    "DELETE /api/projects/{project_id}/members/{user_id}": _OWN_IN_PERSON,
     "PUT /api/projects/{project_id}/credential": _OWN,
     "DELETE /api/projects/{project_id}/credential": _OWN,
     "POST /api/projects/{project_id}/links": _OWN,
@@ -159,6 +163,9 @@ PATHS: Final[Mapping[str, Needs]] = {
     "POST /api/chats/{chat_id}/runs": _OPERATE,
     "PATCH /api/chats/{chat_id}": _OWN,
     "POST /api/chats/{chat_id}/move": _OWN,
+    "GET /api/chats/{chat_id}/members": _READ_IN_PERSON,
+    "PUT /api/chats/{chat_id}/members/{user_id}": _OWN_IN_PERSON,
+    "DELETE /api/chats/{chat_id}/members/{user_id}": _OWN_IN_PERSON,
     # A run and its agents, in a project or in a chat.
     "GET /api/runs/{run_id}": _READ,
     "GET /api/runs/{run_id}/agents": _READ,

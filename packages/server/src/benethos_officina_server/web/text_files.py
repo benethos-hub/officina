@@ -63,8 +63,8 @@ def add_text_file_routes(app: FastAPI, waiting: WaitingFiles) -> None:
     async def load_file_of_text(file_id: UUID, by: By) -> StreamingResponse:
         """Hand a file out by its id, as a download. A picture says its kind.
 
-        Until a text takes it along, its sender alone reads it. In a chat it is the user
-        whose chat it is.
+        Until a text takes it along, its sender alone reads it. From then on it is for
+        those who read the chat or the project.
         """
         with _said_to_a_person():
             file = await waiting.one(file_id, by=by)
