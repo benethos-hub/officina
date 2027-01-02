@@ -74,14 +74,15 @@ the `skill_folders`, and the `sealing` of what is stored encrypted.
 
 The test `tests/test_layers.py` holds these rules.
 
-`data/storage/project_access.py` says which projects a user reads, and in which the
-user lets agents work. The lists over several projects ask for the first: the
-projects, the overview, the search, the runs, the state, the skills and the live news.
-So does `after` in the runs. What waits for a person asks for the second, in its lists and
-in every count of it. So does the request that ends every pause, since it acts on what it
+`data/storage/project_access.py` says which projects a user reads, in which the user
+lets agents work, and which are the user's own. The lists over several projects ask for
+the first: the projects, the overview, the search, the runs, the state, the skills and the
+live news. So does `after` in the runs. [What waits for a person](#what-waits-for-a-person)
+asks for the second, or for the third where the owner alone decides. The counts of it do
+the same. The request that ends every pause asks for the second, since it acts on what it
 finds.
 [Who has access to a project](#who-has-access-to-a-project) says who has which.
-`tests/test_project_access.py` names for each list which of the two it asks, leaves one
+`tests/test_project_access.py` names for each list which of the three it asks, leaves one
 project out and wants it in none of them. A new list without the id of a project is
 entered there.
 
@@ -350,7 +351,8 @@ open that is every user but the owner. In all else the three are like those abou
 - `state` is `needs_person`, `working`, `at_rest` or `archived`. Without it the list holds
   all projects that are not in the archive.
 - `text` is a part of the name or of the description.
-- Each project comes with the numbers behind its state. They count its console too.
+- Each project comes with the numbers behind its state. They count its console too, and
+  of what waits they count [what waits for the one who asks](#what-waits-for-a-person).
 - `by_state` says how many projects each filter would show under the same text.
 
 `GET /api/projects` lists the projects without all this.
@@ -682,10 +684,17 @@ and change them too. No other agent gets them.
 | `GET /api/waiting/results` | the results on which a person decides. No run waits for them. |
 | `GET /api/waiting/points` | the points for the memory of a project that a person decides on. No run waits for them. |
 
-Each holds what waits for the one who asks. That is what waits in the own chats and in the
-projects in which the user lets agents work. Who only reads a project has nothing of it in
-a list, and every count of what waits there is 0. The owner alone decides on a command and
-on a point. They still stand in the lists of a user who may write in the project.
+Each holds what waits for the one who asks.
+
+- A question, a pause, a line that is held and a result wait for everybody who lets the
+  agents of the project work. That is its owner, and who has an access to write.
+- A command and a point wait for the owner of the project alone.
+- What waits in a chat is for the user who began it.
+
+Who only reads a project has nothing of it in these lists. The list of the projects counts
+by the same rule, and so do its filter `needs_person` and the filter `waiting` of the
+threads. The numbers at a thread say what waits there, whoever decides on it. Everybody who
+reads the project gets the same ones.
 
 Each begins with what waits longest, and each takes a `project`. The live connection of
 the lists sends one change, `waiting`, for the first four, and `memory` for the last.
@@ -949,11 +958,11 @@ the one that was opened last first.
 
 - `state` is `open`, `closed`, `working`, `waiting` or `outside`. A thread can fit more than
   one of them.
-- `waiting` leaves the threads in which a question or a command waits for a person, those
-  whose line is held while runs wait in it, and those on whose result a person decides. The
-  `standing` of the second ones is `held`. That of a thread whose result the coordinator
-  checked is `to_confirm`. It leaves none to a user who only reads the project. How a thread
-  stands is the same for everybody.
+- `waiting` leaves the threads in which something waits
+  [for the one who asks](#what-waits-for-a-person). That is a question, a command or a
+  pause, a line that is held while runs wait in it, or a result. The `standing` of a thread
+  with such a line is `held`. That of a thread whose result the coordinator checked is
+  `to_confirm`. How a thread stands is the same for everybody.
 - `outside` leaves the threads whose work new threads do not start with, and that nobody is
   bringing in. That is a closed thread that left a commit, unless its result is brought in
   or on its way. A commit that was brought in before the thread was opened again does not
@@ -963,7 +972,7 @@ the one that was opened last first.
 - `most` says how many threads the answer holds at most, 20 without it. `after` is the id
   of the last thread that the reader has. The older ones follow.
 - Each thread comes with how it stands, its last run and the numbers of its runs and of
-  what waits for a person.
+  what waits in it.
 - `by_state` and `by_opener` say how many threads each filter would show under the other
   filters of the request.
 

@@ -20,7 +20,10 @@ from sqlalchemy.sql.selectable import LateralFromClause
 
 from benethos_officina_common.states import Author, RunState, ThreadFilter, ThreadKind
 from benethos_officina_server.data.storage.outside import is_outside
-from benethos_officina_server.data.storage.project_access import in_operable
+from benethos_officina_server.data.storage.project_access import (
+    in_operable,
+    in_owned,
+)
 from benethos_officina_server.data.storage.results import (
     RESULTS_OF_THREAD,
     with_results,
@@ -60,7 +63,7 @@ class ThreadListTable:
         """Return at most so many threads, the one that was opened last first.
 
         With ``after`` they begin behind that thread, whether or not it is wanted. The
-        filter for what waits leaves none to a user who does not decide on it.
+        filter for what waits leaves those in which the user decides on something.
         """
         every = _counted(project_id, wanted.title, by)
         last = _last_run(every)
@@ -132,7 +135,8 @@ def _counted(project_id: UUID, title: str, by: UUID) -> Subquery:
     """Select the threads for work with the numbers of their runs and what waits.
 
     The runs are counted thread by thread. So a page counts those that it shows alone.
-    ``decides`` says whether the user decides on what waits there.
+    The numbers are the same for everybody. ``decides`` says whether the user decides on
+    what waits there, and ``owns`` whether also on a command.
     """
     of_runs = (
         select(
@@ -167,6 +171,7 @@ def _counted(project_id: UUID, title: str, by: UUID) -> Subquery:
             is_outside().label("outside"),
             waits_for_person().label("result_waits"),
             in_operable(by, threads.c.project_id).label("decides"),
+            in_owned(by, threads.c.project_id).label("owns"),
             of_runs,
             *(
                 func.coalesce(one, 0).label(one.name)
@@ -206,10 +211,11 @@ def _in_state(every: Subquery, state: ThreadFilter | None) -> ColumnElement[bool
         case ThreadFilter.WORKING:
             return every.c.at_work > 0
         case ThreadFilter.WAITING:
-            asks = every.c.questions_waiting + every.c.commands_waiting > 0
+            asks, paused = every.c.questions_waiting > 0, every.c.pauses_waiting > 0
             held = and_(every.c.held_by.is_not(None), every.c.in_line > 0)
-            waits = or_(asks, every.c.pauses_waiting > 0, held, every.c.result_waits)
-            return and_(every.c.decides, waits)
+            waits = or_(asks, paused, held, every.c.result_waits)
+            commands = and_(every.c.owns, every.c.commands_waiting > 0)
+            return or_(and_(every.c.decides, waits), commands)
         case ThreadFilter.OUTSIDE:
             return every.c.outside
         case ThreadFilter.OPEN | ThreadFilter.CLOSED:

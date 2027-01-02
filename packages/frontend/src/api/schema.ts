@@ -90,9 +90,11 @@ export interface paths {
         };
         /**
          * List What Waits
-         * @description List every question and every command that waits for a person.
+         * @description List every question and every command that waits for the user.
          *
-         *     Those of the chats of others are left out. `project` leaves those of a project.
+         *     Who lets the agents of a project work answers a question. A command is for the
+         *     owner of the project alone. Those of the chats of others are left out. `project`
+         *     leaves those of a project.
          */
         get: operations["list_what_waits_api_waiting_get"];
         put?: never;
@@ -114,8 +116,8 @@ export interface paths {
          * List Held Lines
          * @description List every thread whose line is held while runs wait in it.
          *
-         *     A person or the coordinator of the project lets it go on. No agent waits there.
-         *     `project` leaves those of a project.
+         *     The user can let each of them go on. So can the coordinator of its project. No
+         *     agent waits there. `project` leaves those of a project.
          */
         get: operations["list_held_lines_api_waiting_lines_get"];
         put?: never;
@@ -135,7 +137,7 @@ export interface paths {
         };
         /**
          * List Waiting Results
-         * @description List every result on which a person decides. No run waits there.
+         * @description List every result on which the user decides. No run waits there.
          *
          *     The coordinator checked one, and a person closes its thread with it or without
          *     it. Or somebody took one, and it is not at the Git server of its project, or not
@@ -160,7 +162,7 @@ export interface paths {
         };
         /**
          * List Waiting Pauses
-         * @description List every paused agent that waits for a person.
+         * @description List every paused agent that waits for the user.
          *
          *     Money, a key or the model is the reason. An agent whose provider is away goes on
          *     by itself and is not here. Those of the chats of others are left out. `project`
@@ -1780,7 +1782,8 @@ export interface paths {
          * @description List projects with how each one stands, in the order of their names.
          *
          *     Without `state` the archive is left out. `text` is a part of the name or of
-         *     the description.
+         *     the description. A project needs a person when something there waits for the
+         *     user who asks.
          */
         get: operations["list_standing_projects_api_overview_projects_get"];
         put?: never;
@@ -1825,8 +1828,8 @@ export interface paths {
          * @description List threads of a project without its console, the newest first.
          *
          *     `title` is a part of the title. `after` is the id of the last thread that the
-         *     reader has. The threads that were opened before it follow. With `waiting` there
-         *     are none in a project in which the reader does not let agents work.
+         *     reader has. The threads that were opened before it follow. With `waiting` they
+         *     are those in which something waits for the user who asks.
          */
         get: operations["page_threads_api_projects__project_id__threads_page_get"];
         put?: never;
@@ -2041,7 +2044,7 @@ export interface paths {
         };
         /**
          * List Point Questions
-         * @description List the points for the memory of a project that a person decides on.
+         * @description List the points for the memory of the own projects that a person decides on.
          *
          *     No run waits for them. `project` leaves those of a project.
          */

@@ -108,8 +108,8 @@ class Lists:
     ) -> ThreadPage:
         """Return at most so many threads for work, the one opened last first.
 
-        ``after`` is the last thread that the reader has. To a user who does not decide
-        on what waits in the project, no thread of it is one that waits. Raise
+        ``after`` is the last thread that the reader has. A thread counts as one that
+        waits when the user ``by`` decides on something there. Raise
         ``UnknownProjectError``, or ``UnknownThreadError`` when that thread does not
         belong to the project.
         """

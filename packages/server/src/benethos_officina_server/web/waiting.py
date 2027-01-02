@@ -25,9 +25,11 @@ def add_waiting_routes(app: FastAPI, reader: Reader) -> None:
     async def list_what_waits(
         by: By, project: UUID | None = None
     ) -> list[WaitingForPerson]:
-        """List every question and every command that waits for a person.
+        """List every question and every command that waits for the user.
 
-        Those of the chats of others are left out. `project` leaves those of a project.
+        Who lets the agents of a project work answers a question. A command is for the
+        owner of the project alone. Those of the chats of others are left out. `project`
+        leaves those of a project.
         """
         return [waiting_sent(one) for one in await reader.waiting(project, by=by)]
 
@@ -35,8 +37,8 @@ def add_waiting_routes(app: FastAPI, reader: Reader) -> None:
     async def list_held_lines(by: By, project: UUID | None = None) -> list[HeldLine]:
         """List every thread whose line is held while runs wait in it.
 
-        A person or the coordinator of the project lets it go on. No agent waits there.
-        `project` leaves those of a project.
+        The user can let each of them go on. So can the coordinator of its project. No
+        agent waits there. `project` leaves those of a project.
         """
         return [held_line_sent(one) for one in await reader.held_lines(project, by=by)]
 
@@ -44,7 +46,7 @@ def add_waiting_routes(app: FastAPI, reader: Reader) -> None:
     async def list_waiting_results(
         by: By, project: UUID | None = None
     ) -> list[WaitingResult]:
-        """List every result on which a person decides. No run waits there.
+        """List every result on which the user decides. No run waits there.
 
         The coordinator checked one, and a person closes its thread with it or without
         it. Or somebody took one, and it is not at the Git server of its project, or not
@@ -58,7 +60,7 @@ def add_waiting_routes(app: FastAPI, reader: Reader) -> None:
     async def list_waiting_pauses(
         by: By, project: UUID | None = None
     ) -> list[PausedForPerson]:
-        """List every paused agent that waits for a person.
+        """List every paused agent that waits for the user.
 
         Money, a key or the model is the reason. An agent whose provider is away goes on
         by itself and is not here. Those of the chats of others are left out. `project`
