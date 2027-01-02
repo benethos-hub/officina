@@ -10,7 +10,7 @@ from uuid import UUID
 from fastapi import FastAPI, HTTPException
 
 from benethos_officina_common import members as sent
-from benethos_officina_common.users import Access, NamedUser
+from benethos_officina_common.users import NamedUser
 from benethos_officina_server.domain.chats.members import ChatMembers
 from benethos_officina_server.domain.errors import (
     AccessRefusedError,
@@ -65,10 +65,9 @@ def _add_those_of_projects(app: FastAPI, members: ProjectMembers) -> None:
     ) -> sent.Member:
         """Give another user access to the own project, or change the one of that user.
 
-        It is to read the project. The server takes no access to write in one yet.
+        It is to read the project, or to write in it. Who writes can read, and lets the
+        agents there work. The owner alone changes the project itself.
         """
-        if given.access != Access.READ:
-            raise HTTPException(422, "A project can be shared for reading alone.")
         with _refuse("project"):
             return _sent(await members.give(project_id, user_id, given.access, by=by))
 

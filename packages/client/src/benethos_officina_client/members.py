@@ -19,10 +19,7 @@ class MemberRequests(Connection):
     async def give_access_to_project(
         self, project_id: UUID, user_id: UUID, access: Access
     ) -> Member:
-        """Give another user access to the own project.
-
-        The server takes ``Access.READ`` alone so far.
-        """
+        """Give another user access to the own project, or change the one they have."""
         return await self._give_access(f"projects/{project_id}", user_id, access)
 
     async def end_access_to_project(self, project_id: UUID, user_id: UUID) -> None:

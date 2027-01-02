@@ -264,8 +264,9 @@ async def test_the_page_moves_a_chat(api: AsyncClient, chats: Chats, work: Any) 
 
 
 @pytest.mark.projects("private")
-async def test_a_chat_goes_into_the_own_projects_alone(
-    api: AsyncClient, work: Any, somebody: Any, give_access: Any
+@pytest.mark.parametrize("where", ["own", "other"])
+async def test_a_chat_goes_where_its_user_can_write(
+    where: str, api: AsyncClient, work: Any, somebody: Any, give_access: Any
 ) -> None:
     bo = await somebody("Bo")
     chat = (await bo.api.post("/api/chats", json={"text": "Heat pumps"})).json()
@@ -285,11 +286,18 @@ async def test_a_chat_goes_into_the_own_projects_alone(
     unknown = await move_to(uuid4())
     assert unknown[0] == 404
     assert await move_to(other) == unknown
-    for access in Access:
-        await give_access(UUID(other), bo.id, access)
-        status, why = await move_to(other)
-        assert (status, "Only the owner" in why) == (403, True)
-    assert (await move_to(own))[0] == 200
+    await give_access(UUID(other), bo.id, Access.READ)
+    status, why = await move_to(other)
+    assert (status, "only where you can write" in why) == (403, True)
+    if where == "own":
+        assert (await move_to(own))[0] == 200
+        return
+    await give_access(UUID(other), bo.id, Access.WRITE)
+    status, moved = await move_to(other)
+    assert status == 200, moved
+    # It belongs to the project now, and the owner of that reads it.
+    for page in (api, bo.api):
+        assert (await page.get(f"/api/threads/{chat['id']}")).text == moved
 
 
 async def test_the_page_hears_why_a_chat_stays(api: AsyncClient, chats: Chats) -> None:

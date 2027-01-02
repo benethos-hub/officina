@@ -3,8 +3,8 @@
 The coordinator may change some things only when a person asks for it who may change
 them: the owner of the project. The server reads from what is stored whether the owner
 took part, and which addresses, names of files and other words stood before the owner.
-What another user wrote, or was told, counts for nothing here. While every project is
-open, each user has the right of the owner.
+What another user wrote, or was told, counts for nothing here. With the switch for
+private projects off, each user has the right of the owner.
 """
 
 from __future__ import annotations

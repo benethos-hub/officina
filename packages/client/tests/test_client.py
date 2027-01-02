@@ -713,9 +713,9 @@ async def _share_a_project(client: Client, other: UUID, ids: dict[str, str]) -> 
     ids[str(project.id)] = "{project_id}"
     given = await client.give_access_to_project(project.id, other, Access.READ)
     assert (given.user.id, given.access) == (other, Access.READ)
-    assert (await client.members_of_project(project.id)).members == [given]
-    with pytest.raises(RefusedError, match="for reading alone"):
-        await client.give_access_to_project(project.id, other, Access.WRITE)
+    changed = await client.give_access_to_project(project.id, other, Access.WRITE)
+    assert changed == given.model_copy(update={"access": Access.WRITE})
+    assert (await client.members_of_project(project.id)).members == [changed]
     await client.end_access_to_project(project.id, other)
     assert (await client.members_of_project(project.id)).members == []
 
