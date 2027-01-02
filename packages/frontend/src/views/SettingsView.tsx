@@ -9,6 +9,7 @@ import { changeProject, useProject } from "../live/projects";
 import { ArchiveCard } from "./ArchiveCard";
 import { CoordinatorCard } from "./CoordinatorCard";
 import { DownloadCard } from "./DownloadCard";
+import { OwnerCard } from "./OwnerCard";
 import { ProjectHead } from "./ProjectHead";
 import { RepositoryCard } from "./RepositoryCard";
 import { useSending } from "./sending";
@@ -25,6 +26,7 @@ export function SettingsView({ projectId }: { projectId: string }) {
       <Sheet slim>
         <Section title="Settings of the project" bare>
           <About project={project} />
+          <OwnerCard project={project} />
           <CoordinatorCard project={project} />
           <RepositoryCard project={project} />
           <DownloadCard project={project} />

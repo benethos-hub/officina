@@ -63,7 +63,7 @@ from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import upgrade
 from benethos_officina_server.domain.catalog import Catalog
 from benethos_officina_server.domain.chats.chats import Chats
-from benethos_officina_server.domain.chats.leaving import ChatsLeftBehind
+from benethos_officina_server.domain.chats.leaving import LeftBehind
 from benethos_officina_server.domain.console.by_person import ConsoleByPerson
 from benethos_officina_server.domain.console.conversation import SummarySizes
 from benethos_officina_server.domain.memory.by_person import MemoryByPerson
@@ -76,6 +76,7 @@ from benethos_officina_server.domain.projects.files_in_archive import EveryFile
 from benethos_officina_server.domain.projects.histories import Histories
 from benethos_officina_server.domain.projects.links import Links
 from benethos_officina_server.domain.projects.listing import Lists
+from benethos_officina_server.domain.projects.owners import Owners
 from benethos_officina_server.domain.projects.packs import RepositoryPacks
 from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.projects.removed_files import RemovedFiles
@@ -151,14 +152,15 @@ class Server:
         )
         runs = Runs(database, live, self._tasks, catalog)
         limits = SessionLimits(unused=timedelta(hours=8), whole=timedelta(hours=24))
-        chats = ChatsLeftBehind(live, self._tasks, catalog)
-        entrance = Entrance(database, limits, Seal(secrets.token_bytes(32)), chats)
+        left = LeftBehind(live, self._tasks, catalog)
+        entrance = Entrance(database, limits, Seal(secrets.token_bytes(32)), left)
         self.users = entrance.users
         self._app = httpx.ASGITransport(
             app=create_app(
                 PartsOfWeb(
                     reader=reader,
                     projects=Projects(database, live, self._tasks, catalog),
+                    owners=Owners(database, live),
                     credentials=Credentials(
                         database, live, Seal(secrets.token_bytes(32))
                     ),
@@ -479,6 +481,15 @@ async def _use_the_chats(client: Client) -> dict[str, str]:
     return ids | {str(one): "{run_id}" for one in stopped}
 
 
+async def _hand_over(client: Client, project_id: UUID) -> None:
+    """Give a project to nobody, and to the one who owns it already."""
+    with pytest.raises(RefusedError, match="no such user"):
+        await client.hand_project_over(project_id, uuid4())
+    user = (await client.session()).user
+    assert user is not None
+    assert (await client.hand_project_over(project_id, user.id)).owner.id == user.id
+
+
 async def _take_back(client: Client, project_id: UUID) -> None:
     """Take an archived project back, and read who did what with it."""
     assert (await client.take_project_back(project_id, "lots")).name == "lots"
@@ -555,6 +566,7 @@ async def _use_a_project(client: Client, server: Server) -> dict[str, str]:
     assert (await client.archive_project(project.id)).archived_at is not None
     assert await client.projects() == []
     assert [one.id for one in await client.projects(archived=True)] == [project.id]
+    await _hand_over(client, project.id)
     await _take_back(client, project.id)
     return removed | {
         str(project.id): "{project_id}",
@@ -648,6 +660,8 @@ async def _manage_the_users(client: Client, own: Proof, ids: dict[str, str]) -> 
     # The user who asked before comes after them.
     names = [one.name for one in (await client.users()).users]
     assert names[:2] == ["Ada", "Bo"]
+    active = (await client.active_users()).users
+    assert [one.name for one in active] == names
     assert (await client.rename_user(user.id, "Bob", own)).name == "Bob"
     changed = await client.give_role(user.id, Role.ADMINISTRATOR, own)
     assert changed.role == Role.ADMINISTRATOR
@@ -658,7 +672,10 @@ async def _manage_the_users(client: Client, own: Proof, ids: dict[str, str]) -> 
     await client.end_sessions_of(user.id)
     await client.take_second_factor_of(user.id, own)
     await client.end_tokens_of(user.id)
-    await client.remove_user(user.id, own)
+    me = (await client.session()).user
+    assert me is not None
+    # The user owns no project, so nobody gets one.
+    await client.remove_user(user.id, own, me.id)
     newest = await client.sign_ins(most=1, user_id=user.id)
     assert (newest.older, newest.entries[0].kind) == (True, "user_removed")
     after = await client.sign_ins(after=newest.entries[0].number)

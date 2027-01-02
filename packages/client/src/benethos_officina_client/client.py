@@ -32,6 +32,7 @@ from benethos_officina_common.messaging.pauses import PauseReason
 from benethos_officina_common.projects import (
     NewCredential,
     NewProject,
+    NextOwner,
     Project,
     ProjectChange,
     ProjectReturn,
@@ -127,6 +128,11 @@ class Client(
         """Put a project into the archive. Nothing in it may work or wait."""
         path = f"/api/projects/{project_id}/archive"
         return read(Project, await self._ask("POST", path))
+
+    async def hand_project_over(self, project_id: UUID, user_id: UUID) -> Project:
+        """Give the own project to another user. The credential for its remote goes."""
+        path, to = f"/api/projects/{project_id}/owner", NextOwner(user_id=user_id)
+        return read(Project, await self._ask("PUT", path, sent(to)))
 
     async def take_project_back(
         self, project_id: UUID, name: str | None = None

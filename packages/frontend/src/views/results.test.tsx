@@ -341,16 +341,16 @@ test("a result is removed after a question, with all its versions", async () => 
   await press("Remove fees.csv");
   expect(
     entry("fees.csv").getByText(
-      "Remove fees.csv with all its 3 versions? Nobody can take that back.",
+      "Remove fees.csv with all its 3 versions? You can bring it back for 30 days.",
     ),
   ).toBeTruthy();
   await press("Keep it");
-  expect(page().queryByText(/Nobody can take that back/)).toBeNull();
+  expect(page().queryByText(/You can bring it back for 30 days/)).toBeNull();
   expect(server.sent).toEqual([]);
 
   await press("Remove notes.md");
   expect(
-    entry("notes.md").getByText("Remove notes.md? Nobody can take that back."),
+    entry("notes.md").getByText("Remove notes.md? You can bring it back for 30 days."),
   ).toBeTruthy();
   await press("Remove the file");
   expect(server.sent).toEqual([
@@ -382,7 +382,7 @@ test("a copy names its file in the repository, and what a person does stays here
   await press("Remove ABOUT.md");
   expect(
     about.getByText(
-      `Remove ABOUT.md with all its 2 versions? Nobody can take that back. ${stays}`,
+      `Remove ABOUT.md with all its 2 versions? You can bring it back for 30 days. ${stays}`,
     ),
   ).toBeTruthy();
 
@@ -405,19 +405,5 @@ test("a project without a result says who makes one", async () => {
   expect(page().getByText(/^Agents save here what they made\./)).toBeTruthy();
   expect(page().getByText("No result yet.")).toBeTruthy();
   // There is nothing to find.
-  expect(page().queryByRole("searchbox")).toBeNull();
-});
-
-test("a server that does not know the list yet is named", async () => {
-  await open([]);
-  cleanup();
-  server.gives.delete(`${PROJECT}/results`);
-  render(<App />);
-  await join();
-  expect(
-    page().getByText(
-      "The server is older than this page. The results stand here once it is as new.",
-    ),
-  ).toBeTruthy();
   expect(page().queryByRole("searchbox")).toBeNull();
 });

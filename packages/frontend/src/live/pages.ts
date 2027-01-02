@@ -31,11 +31,9 @@ export async function readPoints(
     const behind = last === 0 ? "" : `&after=${String(last)}`;
     const page = await read<Point[]>(`${path}?most=${String(AT_ONCE)}${behind}`, signal);
     if (page === null) return null;
-    const further = page.filter(({ id }) => id > last);
-    all.push(...further);
+    all.push(...page);
     last = all.at(-1)?.id ?? 0;
-    // A server of an earlier version knows no pages. It gives the whole list each time.
-    if (page.length !== AT_ONCE || further.length === 0) return all;
+    if (page.length < AT_ONCE) return all;
   }
 }
 

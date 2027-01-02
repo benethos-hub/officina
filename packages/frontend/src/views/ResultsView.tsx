@@ -4,13 +4,13 @@ import type { ReactNode } from "react";
 import type { Project } from "../api/types";
 import { DownloadButton } from "../blocks/Button";
 import { SearchField } from "../blocks/Filters";
+import { Loading } from "../blocks/Loading";
 import { LongList, useSoFar } from "../blocks/LongList";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { Rows } from "../blocks/Rows";
 import { Tabs } from "../blocks/Tabs";
 import { countOf, useFilePage } from "../live/files";
 import { downloadOfResultsAddress, useProject } from "../live/projects";
-import { useComesBack } from "../live/removedFiles";
 import { OF_RESULTS, resultsAddress } from "./address";
 import type { PartOfResults } from "./address";
 import { sayCopies } from "./copies";
@@ -97,7 +97,6 @@ function Results({ project, head }: PartProps) {
     filter,
     soFar.most,
   );
-  const comesBack = useComesBack(project.id);
   const files = page?.files ?? [];
   return (
     <>
@@ -124,7 +123,8 @@ function Results({ project, head }: PartProps) {
             corrections.
             {sayCopies(files)}
           </p>
-          {page !== null && files.length > 0 ? (
+          <Loading unknown={unknown}>{page === null && "The results are loading."}</Loading>
+          {page !== null && files.length > 0 && (
             <LongList
               soFar={soFar}
               shown={files.length}
@@ -136,14 +136,12 @@ function Results({ project, head }: PartProps) {
                     key={file.name}
                     projectId={project.id}
                     file={file}
-                    comesBack={comesBack}
                   />
                 ))}
               </Rows>
             </LongList>
-          ) : (
-            <None>{sayNone(page?.total, unknown)}</None>
           )}
+          {page !== null && files.length === 0 && <None>{sayNone(page.total)}</None>}
           <RemovedFiles projectId={project.id} side="results" />
         </Section>
       </Sheet>
@@ -152,10 +150,6 @@ function Results({ project, head }: PartProps) {
 }
 
 /** What stands in the place of the rows. There can be results that do not fit. */
-function sayNone(total: number | undefined, unknown: boolean): string {
-  if (total !== undefined)
-    return total === 0 ? "No result yet." : "No result fits.";
-  return unknown
-    ? "The server is older than this page. The results stand here once it is as new."
-    : "The results are loading.";
+function sayNone(total: number): string {
+  return total === 0 ? "No result yet." : "No result fits.";
 }

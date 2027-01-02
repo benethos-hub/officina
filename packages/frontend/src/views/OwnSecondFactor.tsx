@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 
+import { Loading } from "../blocks/Loading";
 import { HERE, placeOfPasskeys } from "../api/passkey";
 import { MAX_FACTORS, addDevice, makeRecoveryCodes, removeFactor } from "../api/secondFactor";
 import type { Factor, SecondFactor } from "../api/secondFactor";
@@ -24,11 +25,10 @@ type Open = "device" | "app" | "codes" | null;
 
 /** The devices and apps that a person shows at the sign-in, and the recovery codes. */
 export function OwnSecondFactor({ stand, changed }: Props) {
-  const { data } = useSecondFactor(stand);
+  const { data, unknown } = useSecondFactor(stand);
   const [open, setOpen] = useState<Open>(null);
   const [codes, setCodes] = useState<string[] | null>(null);
-  // A server of an earlier version has none.
-  if (data === null) return null;
+  if (data === null) return <Loading unknown={unknown} />;
   const { devices, apps, possible } = data;
   const close = () => {
     setOpen(null);

@@ -1,5 +1,6 @@
 # The image of the sandbox, in which the shell commands of an agent run. It holds Git,
-# Python, uv and libraries for documents, tables and charts. build.sh builds it.
+# Python, uv and libraries for documents, tables and charts. build.sh builds it, with the
+# root of the repository as the context.
 
 FROM ghcr.io/astral-sh/uv:0.14.0@sha256:63f073253f2826c7776cfd6072c08003422c4ada0ed87c7edc734ad2358f2c7f AS uv
 
@@ -14,7 +15,7 @@ COPY --from=uv /uv /usr/local/bin/uv
 
 # They belong to the Python of the image. An environment of a repository does not see
 # them. Nothing is built from source, and nothing comes in without the right hash.
-COPY libraries.txt /tmp/libraries.txt
+COPY containers/images/sandbox/libraries.txt /tmp/libraries.txt
 RUN uv pip install --system --no-cache --compile-bytecode --only-binary :all: \
         --require-hashes --requirement /tmp/libraries.txt \
     && rm /tmp/libraries.txt

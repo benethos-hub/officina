@@ -53,6 +53,8 @@ Only names changed. Nothing behaves in another way since this step.
 | the words "image for commands" | "image of the sandbox" |
 | the words "container for commands" | "sandbox" |
 
+The folder of the image has moved again since, to `containers/images/sandbox`.
+
 What keeps its name:
 
 - The tool `run_command` and the checks for commands, with their files

@@ -60,6 +60,11 @@ class Users:
         async with self._database.transaction() as data:
             return await data.users.text_of(user_id) or ""
 
+    async def active(self) -> list[User]:
+        """Return the active users, for a user who chooses one of them."""
+        async with self._database.transaction() as data:
+            return await data.users.active()
+
     async def write_text(self, user_id: UUID, text: str) -> None:
         """Store what the agents of a user are to be told."""
         async with self._database.transaction() as data:

@@ -86,6 +86,7 @@ NAMES_NO_PROJECT = {
     "GET /api/settings",
     "GET /api/sign-ins",
     "GET /api/users",
+    "GET /api/users/active",
 }
 # The lists that take the id of a project as a filter.
 FILTERED = (

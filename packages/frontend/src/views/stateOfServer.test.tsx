@@ -58,7 +58,7 @@ function facts() {
   );
 }
 
-test("a server of an earlier version says nothing of itself", async () => {
+test("a state that cannot be loaded leaves its parts out and says so", async () => {
   window.location.hash = ALL_SETTINGS;
   render(<App />);
   await join();
@@ -66,6 +66,7 @@ test("a server of an earlier version says nothing of itself", async () => {
   expect(page.getByRole("heading", { name: "Writing rules" })).toBeTruthy();
   expect(page.queryByRole("heading", { name: "Workers" })).toBeNull();
   expect(page.queryByRole("heading", { name: "Server" })).toBeNull();
+  expect(page.getAllByRole("alert")[0]?.textContent).toContain("could not be loaded");
 });
 
 test("the page lists the workers with what each can do and its models", async () => {

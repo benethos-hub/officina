@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 
 import type { Agent, Run } from "../api/types";
+import { Loading } from "../blocks/Loading";
 import { Chip } from "../blocks/Chip";
 import { NoField, Pinned, Talk } from "../blocks/History";
 import { Link } from "../blocks/Link";
@@ -63,7 +64,7 @@ export function RunView({ runId, point }: Props) {
   const timeline = useTimeline(runId);
   const { agents, unknown } = timeline;
   const run = useRun(runId);
-  const points = usePointsOfRun(runId, timeline.events);
+  const { data: points, unknown: noPoints } = usePointsOfRun(runId, timeline.events);
   const projectId = run?.project_id ?? null;
   // A chat is no thread for the server, so only a run of a project asks what its thread is.
   const inConsole = useKindOf(projectId === null ? null : (run?.thread_id ?? null)) === "console";
@@ -160,6 +161,7 @@ export function RunView({ runId, point }: Props) {
               {point !== undefined && isWhole && !known.points.has(point) && (
                 <NoPoint key={point} number={point} />
               )}
+              <Loading unknown={noPoints} />
               <PointsOf agent={picked} agents={agents} known={known} led={point} />
               <CommandsOf
                 events={timeline.events.filter((event) => event.agent_id === picked.id)}

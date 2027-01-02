@@ -9,6 +9,7 @@ let server: FakeServer;
 
 beforeEach(() => {
   server = new FakeServer();
+  server.gives.set("/api/projects/parking/repository-pack", null);
 });
 
 afterEach(() => {
@@ -63,6 +64,7 @@ test("the settings are a tab of the project, with a card for each matter", async
     .map((title) => title.textContent);
   expect(titles).toEqual([
     "Project",
+    "Owner",
     "Coordinator and threads",
     "Repository",
     "Download",

@@ -48,15 +48,15 @@ async def hold_project(
 
     That is done before the chat is held, as everywhere. ``by`` is the user. A project
     that ``by`` does not read is one that is not there. Raise
-    ``UnknownProjectError``, ``ProjectArchivedError``, or ``NameTakenError`` or
-    ``RemoteRefusedError`` for a new one.
+    ``UnknownProjectError``, ``ProjectArchivedError``, or ``NameTakenError``,
+    ``RemoteRefusedError`` or ``UserGoneError`` for a new one.
     """
     if isinstance(to, ProjectForChat):
         new = new_project(
-            to.name, makes_repository=to.makes_repository, remote=to.remote
+            to.name, by=by, makes_repository=to.makes_repository, remote=to.remote
         )
         refuse_remote(new, without_tls)
-        await add_project(data, new, by=by)
+        await add_project(data, new)
         return new.id
     if await data.projects.lock(to) is None or not await data.projects.is_read_by(
         to, by

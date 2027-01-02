@@ -24,16 +24,6 @@ export function useRemovedFiles(
   return useLoaded<RemovedPage>(path, ofProject(projectId), { read: readSomeRemoved });
 }
 
-/**
- * Whether a file that is removed now can come back. A server of an earlier version keeps no
- * removed file. As long as nobody knows, this says no.
- */
-export function useComesBack(projectId: string): boolean {
-  // The least that the server gives is one file.
-  const path = `${removedPath(projectId)}?most=1`;
-  return useLoaded<RemovedPage>(path, ofProject(projectId)).data !== null;
-}
-
 function ofProject(projectId: string) {
   return (change: Change) => change.what === "project" && change.project_id === projectId;
 }

@@ -6,6 +6,7 @@ import { Card } from "../blocks/Card";
 import { Picks, SearchField } from "../blocks/Filters";
 import type { Choice } from "../blocks/Filters";
 import { Form, Input } from "../blocks/Form";
+import { Loading } from "../blocks/Loading";
 import { LongList, useSoFar } from "../blocks/LongList";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { Row, Rows } from "../blocks/Rows";
@@ -86,7 +87,7 @@ function Threads({ project, begin, opening, cancel }: ThreadsProps) {
     title: words.trim(),
   };
   const soFar = useSoFar({ filter: JSON.stringify(filter) });
-  const page = useThreadPage(project.id, filter, soFar.most);
+  const { data: page, unknown } = useThreadPage(project.id, filter, soFar.most);
   return (
     <>
       {page !== null && (
@@ -118,7 +119,7 @@ function Threads({ project, begin, opening, cancel }: ThreadsProps) {
       <Sheet>
         {opening && <OpenThread projectId={project.id} cancel={cancel} />}
         <Section title="Threads" bare>
-          {page === null && <None>The threads are loading.</None>}
+          <Loading unknown={unknown}>{page === null && "The threads are loading."}</Loading>
           {page?.threads.length === 0 && <None>{wordsWithout(page, filter)}</None>}
           {page !== null && page.threads.length > 0 && (
             <LongList

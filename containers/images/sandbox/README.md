@@ -10,7 +10,7 @@ an image of its own.
 Docker is required. Build the image from the root of the repository:
 
 ```
-sh containers/sandbox/build.sh
+sh containers/images/sandbox/build.sh
 ```
 
 The build reaches the registries of the two base images, the package servers of Debian
@@ -21,13 +21,13 @@ the build.
 The image does not run as root. It holds no credential.
 
 A worker takes the image when the variable `OFFICINA_WORKER_SANDBOX_IMAGE` names
-it. The [README of the repository](../../README.md) says how to start such a
+it. The [README of the repository](../../../README.md) says how to start such a
 worker. An image of your own needs the commands `sh`, `cat`, `chmod`, `cut`, `dd`, `du`,
 `find`, `grep`, `ls`, `rm`, `sleep`, `tail`, `tar`, `timeout`, `tr` and `wc`, and Git.
 Its `sh` has to know the option `pipefail`.
 
 The worker also has a program of its own that makes a picture or a document ready for a
-model. The [README of the worker](../../packages/worker/README.md#pictures-and-documents)
+model. The [README of the worker](../../../packages/worker/README.md#pictures-and-documents)
 describes it. For that an image needs `python3` in version 3.11 or newer and the
 libraries below apart from `matplotlib`. A photo in the format HEIC needs
 `heif-thumbnailer` as well. Without a library or that program the kind of file that needs

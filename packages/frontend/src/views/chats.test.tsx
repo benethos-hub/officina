@@ -89,15 +89,8 @@ test("a server that knows no chats shows nothing of them", async () => {
   expect(bar().queryByRole("region", { name: "Chats" })).toBeNull();
   expect(page().queryByRole("link", { name: "New chat" })).toBeNull();
   expect(page().queryByRole("heading", { name: "Recent chats" })).toBeNull();
+  expect(page().getByRole("alert").textContent).toContain("could not be loaded");
   expect(page().getByRole("button", { name: "New project" })).toBeTruthy();
-});
-
-test("the list of the chats says so when the server knows none", async () => {
-  await open(CHATS);
-  expect(page().getByRole("alert").textContent).toBe(
-    "The server knows no chats. It can be older than this page.",
-  );
-  expect(page().queryByRole("link", { name: "New chat" })).toBeNull();
 });
 
 test("the overview shows the newest chats and the way to a new one", async () => {

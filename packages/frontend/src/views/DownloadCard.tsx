@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import type { Project } from "../api/types";
+import { Loading } from "../blocks/Loading";
 import { Buttons, DownloadButton } from "../blocks/Button";
 import { Card } from "../blocks/Card";
 import { downloadAddress } from "../live/projects";
@@ -11,7 +12,7 @@ import { RepositoryPack } from "./RepositoryPack";
 export function DownloadCard({ project }: { project: Project }) {
   const [asked, setAsked] = useState(0);
   const hasRepository = project.repository !== null || project.makes_repository;
-  const said = useRepositoryPack(hasRepository ? project.id : null, asked);
+  const { data: said, unknown } = useRepositoryPack(hasRepository ? project.id : null, asked);
   const download = <DownloadButton href={downloadAddress(project.id)} what="the project" />;
   return (
     <Card title="Download">
@@ -23,6 +24,7 @@ export function DownloadCard({ project }: { project: Project }) {
         console. What has the form of a password or a key is struck in these texts.
         {hasRepository && said === null && " The repository is not in it."}
       </p>
+      <Loading unknown={unknown} />
       {said === null ? (
         <Buttons>{download}</Buttons>
       ) : (

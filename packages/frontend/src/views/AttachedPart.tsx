@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Card } from "../blocks/Card";
 import { SearchField } from "../blocks/Filters";
 import { Link } from "../blocks/Link";
+import { Loading } from "../blocks/Loading";
 import { LongList } from "../blocks/LongList";
 import type { SoFar } from "../blocks/LongList";
 import { None, Section, Sheet, Tools } from "../blocks/Page";
@@ -34,7 +35,7 @@ interface Props {
   hint: ReactNode;
   /** How many there are, whatever a person looks for. Undefined while they load. */
   count: number | undefined;
-  /** The server does not know this list. */
+  /** The server does not have the request for this list. */
   unknown?: boolean;
   /** What narrows the list beside the search, at the end of the bar. */
   filters?: ReactNode;
@@ -74,15 +75,14 @@ export function AttachedPart(props: Props) {
                 {rows}
               </LongList>
             ))}
+          <Loading unknown={unknown}>
+            {count === undefined && !adding && `The ${one}s are loading.`}
+          </Loading>
           {/* The form stands in the place of these words. */}
-          {children.length === 0 && !adding && (
+          {children.length === 0 && !adding && count !== undefined && (
             <None>
-              {count === undefined &&
-                (unknown
-                  ? `The server is older than this page. The ${one}s stand here once it is as new.`
-                  : `The ${one}s are loading.`)}
               {count === 0 && `No ${one} yet.`}
-              {count !== undefined && count > 0 && (
+              {count > 0 && (
                 <>
                   No {one} fits.
                   {words.trim() !== "" && <Elsewhere part={part} shared={shared} />}

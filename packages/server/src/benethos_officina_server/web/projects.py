@@ -28,6 +28,7 @@ from benethos_officina_server.web.answers import project_sent
 from benethos_officina_server.web.asking import By
 from benethos_officina_server.web.refusals import (
     UNKNOWN_PROJECT,
+    refuse_gone,
     refuse_unknown_type,
     unknown_project,
 )
@@ -49,8 +50,9 @@ def add_project_routes(app: FastAPI, projects: Projects) -> None:
         responses={409: {"description": "The name is taken"}},
     )
     async def enter_project(new: NewProject, by: By) -> Project:
+        """Enter a project. It belongs to the user who does it."""
         try:
-            with refuse_unknown_type(), _refuse_remote():
+            with refuse_gone(), refuse_unknown_type(), _refuse_remote():
                 return project_sent(await projects.enter(**new.model_dump(), by=by))
         except NameTakenError:
             raise HTTPException(409, "Another project has this name.") from None

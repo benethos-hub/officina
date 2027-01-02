@@ -11,6 +11,7 @@ from fastapi import FastAPI, HTTPException, Query, Request
 
 from benethos_officina_common import users as sent
 from benethos_officina_common.texts import MAX_NUMBER
+from benethos_officina_server.domain.chats.leaving import ProjectsLeftError
 from benethos_officina_server.domain.users.accounts import (
     Account,
     Accounts,
@@ -19,13 +20,14 @@ from benethos_officina_server.domain.users.accounts import (
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.record import RecordPage
 from benethos_officina_server.domain.users.signed_in import SignedIn
-from benethos_officina_server.domain.users.users import UserRefusedError
+from benethos_officina_server.domain.users.users import UserRefusedError, Users
 from benethos_officina_server.shared.users import Named
 from benethos_officina_server.web.asking import (
     NOBODY,
     TOO_MANY,
     Managing,
     ReadingAll,
+    Somebody,
     given_with,
     refuse_what_does_not_hold,
 )
@@ -44,6 +46,16 @@ _ABOUT_ONE = _NOT_ALLOWED | _TAKEN | _UNKNOWN
 
 # The number of an entry that a reader of the record has.
 AfterEntry = Annotated[int | None, Query(ge=1, le=MAX_NUMBER)]
+
+
+def add_active_user_routes(app: FastAPI, users: Users) -> None:
+    @app.get(f"{_PATH}/active", responses=NOBODY)
+    async def list_active_users(asks: Somebody) -> sent.ActiveUserList:
+        """List the names of the active users, for whoever chooses one of them."""
+        found = await users.active()
+        return sent.ActiveUserList(
+            users=[sent.ActiveUser(id=one.id, name=one.name) for one in found]
+        )
 
 
 def add_user_routes(app: FastAPI, entrance: Entrance) -> None:
@@ -102,12 +114,16 @@ def add_user_routes(app: FastAPI, entrance: Entrance) -> None:
 
     @app.delete(_ONE, status_code=204, responses=_ABOUT_ONE | TOO_MANY)
     async def remove_user(
-        user_id: UUID, proof: sent.ProofOfAsker, request: Request, asks: Managing
+        user_id: UUID, removal: sent.UserRemoval, request: Request, asks: Managing
     ) -> None:
-        """Remove another user. What they did stays. Nothing brings the user back."""
+        """Remove another user. What they did stays. Nothing brings the user back.
+
+        `next_owner` gets every project that the user owns. The request is refused when
+        there are any and it names no active user.
+        """
         with _refuse():
-            given = given_with(request, proof.proof)
-            await accounts.remove(asks.user, given, user_id)
+            given = given_with(request, removal.proof)
+            await accounts.remove(asks.user, given, user_id, removal.next_owner)
 
     @app.delete(_ONE + "/sessions", status_code=204, responses=_ABOUT_ONE)
     async def end_sessions(user_id: UUID, request: Request, asks: Managing) -> None:
@@ -173,7 +189,7 @@ def _refuse() -> Iterator[None]:
             yield
     except UnknownUserError:
         raise HTTPException(404, "There is no user with this id.") from None
-    except UserRefusedError as error:
+    except (UserRefusedError, ProjectsLeftError) as error:
         raise HTTPException(409, str(error)) from None
 
 
@@ -191,6 +207,7 @@ def _sent(account: Account) -> sent.Account:
         sessions=account.sessions,
         tokens=list(account.tokens),
         second_factors=list(account.factors),
+        projects=account.projects,
     )
 
 

@@ -13,7 +13,7 @@ from benethos_officina_server.domain.catalog import Catalog, read_catalog
 from benethos_officina_server.domain.skills import Skill
 
 ROOT = Path(__file__).resolve().parent.parent
-LIBRARIES = ROOT / "containers" / "sandbox" / "libraries.in"
+LIBRARIES = ROOT / "containers" / "images" / "sandbox" / "libraries.in"
 
 
 @pytest.fixture(scope="module")

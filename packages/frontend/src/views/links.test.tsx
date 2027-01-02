@@ -193,7 +193,7 @@ test("a project takes no more than 20 links", async () => {
 
 test("a server that does not know the requests yet is named as the reason", async () => {
   await open({ links: [DOCS] });
-  const older = "The server does not know this request. It can be older than this page.";
+  const older = "The server does not know this request.";
   server.answers.set(`${PATH}/links`, { status: 404, body: { detail: "Not Found" } });
   await press("Add a link");
   fill("Name", "wiki");

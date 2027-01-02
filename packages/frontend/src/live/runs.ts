@@ -2,6 +2,7 @@
 
 import type { Change, Run } from "../api/types";
 import { useLoaded } from "./loaded";
+import type { Loaded } from "./loaded";
 
 function isRun(change: Change): boolean {
   return change.what === "run";
@@ -9,7 +10,12 @@ function isRun(change: Change): boolean {
 
 /** The runs that work now, or begin next, from all projects. */
 export function useRunsAtWork(): Run[] | null {
-  return useLoaded<Run[]>("/api/runs?at_work=true", isRun).data;
+  return useLoadedRunsAtWork().data;
+}
+
+/** The same with whether the server has the request. */
+export function useLoadedRunsAtWork(): Loaded<Run[]> {
+  return useLoaded<Run[]>("/api/runs?at_work=true", isRun);
 }
 
 /** One run, or null before the first load. */

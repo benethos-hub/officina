@@ -5,6 +5,7 @@ import { Button } from "../blocks/Button";
 import { Card } from "../blocks/Card";
 import { PickFrom, Picks, SearchField } from "../blocks/Filters";
 import { Link } from "../blocks/Link";
+import { Loading } from "../blocks/Loading";
 import { useSoFar } from "../blocks/LongList";
 import type { SoFar } from "../blocks/LongList";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
@@ -140,12 +141,12 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
   // The pinned entries stand by themselves, so the others are asked for without them.
   const hasPins = state === "in_use" && first !== null && first.pinned_characters > 0;
   const pinsSoFar = useSoFar({ filter: key });
-  const { data: pins } = usePointPage(
+  const { data: pins, unknown: noPins } = usePointPage(
     project.id,
     hasPins ? { ...filter, pinned: true } : null,
     pinsSoFar.most,
   );
-  const { data: unpinned } = usePointPage(
+  const { data: unpinned, unknown: noOthers } = usePointPage(
     project.id,
     hasPins ? { ...filter, pinned: false } : null,
     soFar.most,
@@ -161,21 +162,15 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
     return (
       <Sheet slim>
         <Section title="Entries" bare>
-          <None>
-            {unknown ? (
-              from === undefined ? (
-                "The server is older than this page. It does not know the memory of a project yet."
-              ) : (
-                // The server refuses a thread that is none.
-                <>
-                  This address names no thread, so nothing can be shown from one.{" "}
-                  <Link href={memoryAddress(project.id)}>Show the whole memory</Link>
-                </>
-              )
-            ) : (
-              "The entries are loading."
-            )}
-          </None>
+          {unknown && from !== undefined ? (
+            // The server refuses a thread that is none.
+            <None>
+              This address names no thread, so nothing can be shown from one.{" "}
+              <Link href={memoryAddress(project.id)}>Show the whole memory</Link>
+            </None>
+          ) : (
+            <Loading unknown={unknown}>The entries are loading.</Loading>
+          )}
         </Section>
       </Sheet>
     );
@@ -292,7 +287,7 @@ function Entries({ project, from, notes = false, writing, close }: EntriesProps)
         )}
         {inUse === null && (
           <Section title="Entries" bare>
-            <None>The entries are loading.</None>
+            <Loading unknown={noPins || noOthers}>The entries are loading.</Loading>
           </Section>
         )}
         {/* A note is of no other kind, comes from no thread and is in use. */}

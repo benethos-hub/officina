@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { Picks, SearchField } from "../blocks/Filters";
 import { ButtonLink, Link } from "../blocks/Link";
+import { Loading } from "../blocks/Loading";
 import { LongList, useSoFar } from "../blocks/LongList";
 import { None, Page, Section, Sheet, Tools } from "../blocks/Page";
 import { PageHead } from "../blocks/PageHead";
@@ -65,11 +66,7 @@ export function ChatList() {
       </PageHead>
       {page !== null && <Tools>{fields(page)}</Tools>}
       <Sheet>
-        {unknown && (
-          <p className="alone" role="alert">
-            The server knows no chats. It can be older than this page.
-          </p>
-        )}
+        <Loading unknown={unknown} />
         {page !== null && (
           <Section title="Chats" bare>
             {page.chats.length === 0 && <None>{wordsWithout(page, filter)}</None>}
@@ -90,13 +87,13 @@ export function ChatList() {
 }
 
 /**
- * The newest chats on the overview, with the same filters. A server that knows no chats
- * leaves the part out.
+ * The newest chats on the overview, with the same filters. Before they are there, the
+ * part is not there either.
  */
 export function RecentChats() {
   const { filter, fields } = useFilters();
-  const { data: page } = useChatPage(filter, ON_OVERVIEW);
-  if (page === null) return null;
+  const { data: page, unknown } = useChatPage(filter, ON_OVERVIEW);
+  if (page === null) return <Loading unknown={unknown} />;
   // Without a chat there is nothing to filter.
   const some = filter.title !== "" || page.by_age.every > 0;
   return (
