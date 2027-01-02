@@ -48,6 +48,9 @@ joins two decisions.
 - Containers run with Docker Compose first. Kubernetes comes later.
   (2026-12-28)
 - A worker can also run without a container. (2026-12-28)
+- One container serves the API and the pages of the web interface. The
+  image of the server holds the built pages, and the server hands them
+  out. (2027-01-02)
 - An extension for VS Code is a separate project and is not built here.
   (2026-12-28)
 - For now tasks are handed to workers and taken up again on JetStream,
