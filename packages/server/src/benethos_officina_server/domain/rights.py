@@ -3,7 +3,7 @@
 Each path of the server names the right that it needs, in ``web/paths.py``. Two users
 differ in their role, in what is theirs, and in what its owner gave them an access to.
 While ``projects_are_private`` says no, every user has the rights of the owner in every
-project. To hand one over stays with its real owner.
+project. To hand one over stays with its real owner, which ``is_owner`` says.
 """
 
 from __future__ import annotations
@@ -123,10 +123,10 @@ def may_see(by: UUID | None, private_to: UUID | None) -> bool:
     return private_to is None or by == private_to
 
 
-def may_hand_over(by: UUID, owner: UUID) -> bool:
-    """Say whether a user may give a project to another one.
+def is_owner(by: UUID, owner: UUID) -> bool:
+    """Say whether a user really owns a project, or a chat.
 
-    Only its owner may, and an administrator is no exception. ``Right.OWN`` says less
-    while every user has it in every project.
+    To give it to somebody else takes that, and an administrator is no exception.
+    ``Right.OWN`` says less while every user has it in every project.
     """
     return by == owner

@@ -8,7 +8,7 @@ from benethos_officina_common.states import ProjectAct
 from benethos_officina_common.texts import MAX_PLAIN_NAME
 from benethos_officina_server.data.storage.database import Database, Transaction
 from benethos_officina_server.domain.projects.projects import UnknownProjectError
-from benethos_officina_server.domain.rights import NotAllowedError, may_hand_over
+from benethos_officina_server.domain.rights import NotAllowedError, is_owner
 from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.shared.projects import Project
 
@@ -37,7 +37,7 @@ class Owners:
             project = await data.projects.lock(project_id)
             if project is None:
                 raise UnknownProjectError(str(project_id))
-            if not may_hand_over(by, project.owner_id):
+            if not is_owner(by, project.owner_id):
                 raise NotAllowedError
             if not is_there:
                 raise NoNextOwnerError
