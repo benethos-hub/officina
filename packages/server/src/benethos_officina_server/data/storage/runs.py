@@ -42,7 +42,7 @@ from benethos_officina_server.data.storage.named import (
     user_in,
     user_of_event,
 )
-from benethos_officina_server.data.storage.readable import in_readable
+from benethos_officina_server.data.storage.project_access import in_readable
 from benethos_officina_server.data.storage.run_states import AT_WORK, UNFINISHED
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.files import files, given_files

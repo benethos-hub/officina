@@ -30,11 +30,11 @@ from benethos_officina_common.states import (
     ThreadState,
 )
 from benethos_officina_server.data.storage.outside import left_work
+from benethos_officina_server.data.storage.project_access import in_readable
 from benethos_officina_server.data.storage.projects import (
     moves_start,
     server_for_requests,
 )
-from benethos_officina_server.data.storage.readable import in_readable
 from benethos_officina_server.data.storage.results import OF_NOW
 from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.data.storage.tables.results import thread_results

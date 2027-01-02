@@ -27,8 +27,8 @@ from benethos_officina_common.states import (
 )
 from benethos_officina_server.data.storage.archives import archive_sizes
 from benethos_officina_server.data.storage.outside import threads_outside
+from benethos_officina_server.data.storage.project_access import in_readable
 from benethos_officina_server.data.storage.projects import PROJECTS, project_of
-from benethos_officina_server.data.storage.readable import in_readable
 from benethos_officina_server.data.storage.run_states import AT_WORK
 from benethos_officina_server.data.storage.tables.memory import points
 from benethos_officina_server.data.storage.tables.threads import runs, threads

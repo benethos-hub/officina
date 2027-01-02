@@ -24,8 +24,8 @@ from benethos_officina_common.states import (
     ThreadKind,
 )
 from benethos_officina_server.data.storage.named import named, user_in
+from benethos_officina_server.data.storage.project_access import in_readable
 from benethos_officina_server.data.storage.projects import moves_start
-from benethos_officina_server.data.storage.readable import in_readable
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.memory import point_changes, points
 from benethos_officina_server.data.storage.tables.projects import projects

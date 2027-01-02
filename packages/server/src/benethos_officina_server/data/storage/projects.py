@@ -23,7 +23,10 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from benethos_officina_common.messaging.console import MemoryMode, Mode
 from benethos_officina_common.messaging.requests_to_merge import GitServer
 from benethos_officina_server.data.storage.named import named, user_in
-from benethos_officina_server.data.storage.readable import in_readable, is_readable
+from benethos_officina_server.data.storage.project_access import (
+    in_readable,
+    is_readable,
+)
 from benethos_officina_server.data.storage.tables.columns import by_key
 from benethos_officina_server.data.storage.tables.projects import (
     project_credentials,

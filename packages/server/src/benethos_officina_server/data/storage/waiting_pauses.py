@@ -11,7 +11,10 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 from benethos_officina_common.messaging.pauses import PauseReason
 from benethos_officina_common.states import AgentState
 from benethos_officina_server.data.storage.chats import seen_by
-from benethos_officina_server.data.storage.readable import in_readable
+from benethos_officina_server.data.storage.project_access import (
+    in_operable,
+    in_readable,
+)
 from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.data.storage.tables.threads import (
     agents,
@@ -60,8 +63,8 @@ class WaitingPauseTable:
     async def with_reason(self, reason: PauseReason, *, by: UUID) -> list[UUID]:
         """Return the agents that are paused for a reason and on which a user decides.
 
-        These are those that the user sees, in a chat and in a project that the user
-        reads.
+        These are those of a chat that the user sees, and of a project in which the
+        user lets agents work.
         """
         rows = await self._connection.execute(
             select(agents.c.id)
@@ -71,7 +74,7 @@ class WaitingPauseTable:
                 agents.c.state == AgentState.PAUSED,
                 agents.c.pause_reason == reason,
                 seen_by(by),
-                in_readable(by, threads.c.project_id),
+                in_operable(by, threads.c.project_id),
             )
             .order_by(agents.c.paused_at, agents.c.id)
         )

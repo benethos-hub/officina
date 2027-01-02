@@ -1,7 +1,8 @@
 """No list over several projects holds a project that the user does not read.
 
-Each test lets the condition in ``data/storage/readable.py`` leave one of two projects
-out. What is there of that project is then in no list, no count and no live news.
+Each test lets a condition in ``data/storage/project_access.py`` leave one of two
+projects out. What is there of that project is then in no list, no count and no live
+news.
 """
 
 from __future__ import annotations
@@ -23,7 +24,7 @@ from benethos_officina_common.messaging.events import SkillLoadEnded
 from benethos_officina_common.messaging.memory import PointKind
 from benethos_officina_common.messaging.signs import RequestSign
 from benethos_officina_common.states import PointLevel, PointState
-from benethos_officina_server.data.storage import readable
+from benethos_officina_server.data.storage import project_access
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.tables.projects import projects
 from benethos_officina_server.domain.catalog import Catalog
@@ -38,23 +39,39 @@ from benethos_officina_server.shared.memory import NewPoint
 from benethos_officina_server.web.paths import PATHS
 
 Work = Callable[[UUID], Awaitable[Any]]
-LeaveOut = Callable[[UUID], None]
+LeaveOut = Callable[..., None]
 
-# The lists over several projects, with what is asked of each one. A new list is
-# entered here, and the test then wants to see both projects in it.
-LISTS: dict[str, dict[str, str]] = {
-    "GET /api/projects": {},
-    "GET /api/overview/projects": {},
-    "GET /api/search": {"text": "tide"},
-    "GET /api/runs": {},
-    "GET /api/waiting": {},
-    "GET /api/waiting/lines": {},
-    "GET /api/waiting/results": {},
-    "GET /api/waiting/pauses": {},
-    "GET /api/waiting/points": {},
-    "GET /api/state": {},
-    "GET /api/skills": {},
+# The two conditions.
+READS = "readable_projects"
+OPERATES = "operable_projects"
+
+
+@dataclass(frozen=True)
+class Asks:
+    """Which condition a query asks, and what is sent with it."""
+
+    condition: str
+    params: dict[str, str] = field(default_factory=dict)
+
+
+# Everything that goes over several projects. A new list is entered here, and the test
+# then wants to see both projects in it.
+QUERIES: dict[str, Asks] = {
+    "GET /api/projects": Asks(READS),
+    "GET /api/overview/projects": Asks(READS),
+    "GET /api/search": Asks(READS, {"text": "tide"}),
+    "GET /api/runs": Asks(READS),
+    "GET /api/waiting": Asks(READS),
+    "GET /api/waiting/lines": Asks(READS),
+    "GET /api/waiting/results": Asks(READS),
+    "GET /api/waiting/pauses": Asks(READS),
+    "GET /api/waiting/points": Asks(READS),
+    "GET /api/state": Asks(READS),
+    "GET /api/skills": Asks(READS),
+    "LIVE /api/live/changes": Asks(READS),
+    "POST /api/agents/go-on": Asks(OPERATES),
 }
+LISTS = [one for one in QUERIES if one.startswith("GET ")]
 # What is read without the id of anything and names no project. Chats belong to none.
 NAMES_NO_PROJECT = {
     "GET /api/chats",
@@ -90,15 +107,21 @@ def catalog(catalog: Catalog) -> Catalog:
     )
 
 
+def _every_other(project_id: UUID) -> Callable[[UUID], Select[tuple[UUID]]]:
+    """Return a condition that leaves one project out, for any user."""
+
+    def every_other(by: UUID) -> Select[tuple[UUID]]:
+        return select(projects.c.id).where(projects.c.id != project_id)
+
+    return every_other
+
+
 @pytest.fixture
 def leave_out(monkeypatch: pytest.MonkeyPatch) -> LeaveOut:
-    """Let the user read every project but one."""
+    """Let one condition, the reading one without a name, leave a project out."""
 
-    def out(project_id: UUID) -> None:
-        def every_other(by: UUID) -> Select[tuple[UUID]]:
-            return select(projects.c.id).where(projects.c.id != project_id)
-
-        monkeypatch.setattr(readable, "readable_projects", every_other)
+    def out(project_id: UUID, condition: str = READS) -> None:
+        monkeypatch.setattr(project_access, condition, _every_other(project_id))
 
     return out
 
@@ -221,7 +244,7 @@ async def _read(api: AsyncClient, path: str, **params: str) -> Response:
 
 async def _text_of(api: AsyncClient, route: str) -> str:
     path = route.removeprefix("GET ")
-    answer = await _read(api, path, **LISTS[route])
+    answer = await _read(api, path, **QUERIES[route].params)
     assert answer.status_code == 200, answer.text
     return answer.text
 
@@ -236,6 +259,17 @@ def test_each_list_without_an_id_is_named() -> None:
 
 
 @pytest.mark.usefixtures("workers_heard")
+async def test_a_list_that_is_read_does_not_ask_where_agents_work(
+    api: AsyncClient, fill: Fill, leave_out: LeaveOut
+) -> None:
+    _, out = await fill("parking"), await fill("harbor")
+    # A project that the user reads, and in which the user lets no agent work.
+    leave_out(out.id, OPERATES)
+    for route in LISTS:
+        assert _in(await _text_of(api, route), out), route
+
+
+@pytest.mark.usefixtures("workers_heard")
 async def test_no_list_holds_a_project_that_is_left_out(
     api: AsyncClient, fill: Fill, leave_out: LeaveOut
 ) -> None:
@@ -244,6 +278,8 @@ async def test_no_list_holds_a_project_that_is_left_out(
         before = await _text_of(api, route)
         # The list covers both, so that it can be seen to leave one out.
         assert _in(before, kept) and _in(before, out), route
+    for route in LISTS:
+        assert QUERIES[route].condition == READS, route
     leave_out(out.id)
     for route in LISTS:
         after = await _text_of(api, route)
@@ -327,11 +363,13 @@ async def test_a_text_takes_no_file_of_a_project_that_is_left_out(
     assert await along(file_id) == await along(uuid4())
 
 
-async def test_only_pauses_in_a_project_that_is_read_end_together(
-    api: AsyncClient, fill: Fill, leave_out: LeaveOut
+@pytest.mark.parametrize("condition", [READS, OPERATES])
+async def test_only_pauses_that_may_be_ended_one_by_one_end_together(
+    condition: str, api: AsyncClient, fill: Fill, leave_out: LeaveOut
 ) -> None:
     kept, out = await fill("parking"), await fill("harbor")
-    leave_out(out.id)
+    # A project that the user does not read, or one that the user only reads.
+    leave_out(out.id, condition)
     answer = await api.post("/api/agents/go-on", json={"reason": "money"})
     assert answer.status_code == 204, answer.text
     assert await kept.paused.state() != "paused"
