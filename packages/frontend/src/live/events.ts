@@ -133,13 +133,22 @@ export interface Timeline {
   unknown: boolean;
 }
 
-/** Follow one run. The component that uses it stays with that run. */
-export function useTimeline(runId: string): Timeline {
+/**
+ * The largest position that the server takes. A connection that begins after it sends the
+ * agents of a run and none of its events.
+ */
+export const AGENTS_ALONE = Number.MAX_SAFE_INTEGER;
+
+/**
+ * Follow one run, with its events after a position. The component that uses it stays with
+ * that run.
+ */
+export function useTimeline(runId: string, after = 0): Timeline {
   const [events, setEvents] = useState<Event[]>([]);
   const [agents, setAgents] = useState<Agent[]>([]);
   const [connected, setConnected] = useState(false);
   const [unknown, setUnknown] = useState(false);
-  const last = useRef(0);
+  const last = useRef(after);
 
   useEffect(() => {
     const run = encodeURIComponent(runId);

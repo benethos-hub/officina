@@ -488,6 +488,22 @@ test.each(PAGES)("$address $press", async (page) => {
   expect(write.text + own.text).not.toContain("You can read this");
 });
 
+test.each(["#/runs/one", "#/threads/cars"])(
+  "%s shows a waiting command to everybody, and says who decides to all but the owner",
+  async (address) => {
+    const asked = /May the agent [^?]+ run this command\?/g;
+    const words = "Only Ada decides on this command.";
+    for (const access of ["read", "write"] as const) {
+      const { text } = await see(address, access, []);
+      expect(text.match(asked)).toHaveLength(1);
+      expect(text).toContain(words);
+    }
+    const own = await see(address, "owner", []);
+    expect(own.text.match(asked)).toHaveLength(1);
+    expect(own.text).not.toContain(words);
+  },
+);
+
 // The server gives these pages only what the one who asks may act on, and a new chat is
 // open to every user. So all three can use the same.
 test.each(["#/overview", "#/waiting", "#/chats", "#/chats/new"])(

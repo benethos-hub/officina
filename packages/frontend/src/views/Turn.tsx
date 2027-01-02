@@ -11,6 +11,7 @@ import { runAddress } from "./address";
 import { Commit } from "./Commit";
 import { FileCards } from "./FileCards";
 import { FilesOfText } from "./FilesOfText";
+import type { ReportAgents } from "./followedRuns";
 import { Formatted } from "./Formatted";
 import { usePersons } from "./persons";
 import type { Persons } from "./persons";
@@ -30,10 +31,12 @@ interface Props {
   ofThread: string | null;
   /** Put a text into the field for the next task. Left out where there is no field. */
   offer: ((task: string) => void) | undefined;
+  /** Where the page wants to know the agents of the run while it works. */
+  report?: ReportAgents | undefined;
 }
 
 /** One run of a thread: what was asked for and what came of it. */
-export function Turn({ run, asks, ofThread, offer }: Props) {
+export function Turn({ run, asks, ofThread, offer, report }: Props) {
   const persons = usePersons();
   const { files } = run;
   return (
@@ -92,6 +95,7 @@ export function Turn({ run, asks, ofThread, offer }: Props) {
           projectId={run.project_id}
           takesMessages={run.purpose !== "request_to_merge"}
           offer={offer}
+          report={report}
         />
       </div>
     </article>

@@ -114,13 +114,13 @@ test("the console shows the files that went with a text as cards", async () => {
 async function openRun(...agents: Agent[]) {
   server.gives.set("/api/runs/one", aRun("one", { state: "running", project_id: "parking" }));
   await open("#/runs/one");
-  act(() => FakeSocket.to("/api/live/runs/one?after=0").onopen?.());
+  act(() => FakeSocket.ofRun("one").onopen?.());
   change(...agents);
   await settle();
 }
 
 function change(...agents: Agent[]) {
-  const socket = FakeSocket.to("/api/live/runs/one?after=0");
+  const socket = FakeSocket.ofRun("one");
   act(() => {
     for (const agent of agents) socket.send({ kind: "agent_changed", agent });
   });
@@ -156,7 +156,7 @@ test("a file stays at the run when its text becomes the next task", async () => 
   giveThread();
   server.gives.set("/api/threads/cars/runs", [aRunOf("cars", 1, { state: "running" })]);
   await open("#/threads/cars");
-  const socket = FakeSocket.to("/api/live/runs/cars-1?after=0");
+  const socket = FakeSocket.ofRun("cars-1");
   act(() => {
     socket.send({ kind: "agent_changed", agent: anAgent("a", null) });
   });

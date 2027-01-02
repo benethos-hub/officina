@@ -78,6 +78,14 @@ export function May({ act, otherwise = null, children }: MayProps) {
   return useMay(act) ? children : otherwise;
 }
 
+/** In the place of the buttons of a command, for one who may not decide on it. */
+export function OnlyOwnerDecides() {
+  const here = use(Place);
+  const { first } = usePersons();
+  if (here === null) return null;
+  return <p className="hint">Only {first(here.owner)} decides on this command.</p>;
+}
+
 /** In the place of a text field, for one who only reads. */
 export function OnlyReading() {
   const here = use(Place);

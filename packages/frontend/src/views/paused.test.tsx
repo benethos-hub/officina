@@ -46,7 +46,7 @@ async function openAt(address: string) {
 }
 
 function follow(...sent: (Event | Agent)[]) {
-  const socket = FakeSocket.to("/api/live/runs/one?after=0");
+  const socket = FakeSocket.ofRun("one");
   act(() => {
     socket.onopen?.();
     for (const one of sent) {

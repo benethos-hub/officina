@@ -754,7 +754,7 @@ test("a message to the coordinator stays in its field when the run ends", async 
   const message = "The flat rate is 6 euros.";
   give([aRunOf("talk", 1, { state: "running" })]);
   await open();
-  const socket = FakeSocket.to("/api/live/runs/talk-1?after=0");
+  const socket = FakeSocket.ofRun("talk-1");
   const coordinator = anAgent("one", null, { type: "coordinator" });
   act(() => {
     socket.send({ kind: "agent_changed", agent: coordinator });

@@ -6,6 +6,11 @@ export function hasEnded(agent: Agent): boolean {
   return ENDS.has(agent.state);
 }
 
+/** Whether something of an agent waits for a person: a command, or its question. */
+export function asksAPerson(agent: Agent): boolean {
+  return agent.commands.length > 0 || (agent.parent_id === null && agent.question !== null);
+}
+
 /** Why an agent gets no message any more. */
 export function sayEnded(name: string): string {
   return `The agent ${name} is at its end. It takes no message.`;
