@@ -310,6 +310,29 @@ async def test_the_live_news_of_a_chat_tell_those_who_decide(
     assert hears == {who for who, decides in DECIDES_ON.items() if kind in decides}
 
 
+async def test_what_waits_moves_when_an_access_or_the_owner_changes(
+    api: AsyncClient, filling: Filling, let_in_to: LetIn, live: Live
+) -> None:
+    found = await filling.enter("parking")
+    await filling.question(found)
+    await filling.command(found)
+    people = await let_in_to(found.id)
+    writer, path = people["writer"], f"/api/projects/{found.id}"
+    async with _listening(live, people) as listening:
+
+        async def change(what: str, **to: str) -> set[str]:
+            """Change it as the owner, and return those who are told of what waits."""
+            changed = await api.put(f"{path}/{what}", json=to)
+            assert changed.status_code == 200, changed.text
+            return await _who_hears(listening)
+
+        assert await change(f"members/{writer.id}", access="read") == {"writer"}
+        assert await _listed(writer) == []
+        assert await change("owner", user_id=str(writer.id)) == {"owner", "writer"}
+        assert await _listed(writer) == ["command", "question"]
+    assert "command" not in await _listed(people["owner"])
+
+
 @pytest.mark.projects("open")
 async def test_while_projects_are_open_everything_waits_for_everybody(
     filling: Filling, let_in_to: LetIn
