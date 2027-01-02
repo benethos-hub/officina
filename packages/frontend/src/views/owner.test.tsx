@@ -48,12 +48,45 @@ async function press(name: string) {
   await settle();
 }
 
+function sharing() {
+  return within(screen.getByRole("region", { name: "Who has access" }));
+}
+
+function giveMembers(...users: (typeof KIM)[]) {
+  const members = users.map((user) => ({
+    user,
+    access: "read",
+    shared_at: "2026-01-02T03:04:05Z",
+  }));
+  server.gives.set(`${PATH}/members`, { members });
+}
+
+test("the owner shares a project for reading", async () => {
+  giveProject({ owner: ROBIN });
+  giveMembers();
+  await open();
+  expect(sharing().getByText("You own this project.")).toBeTruthy();
+  expect(sharing().getByText(/^They see all of the project/)).toBeTruthy();
+  fireEvent.change(sharing().getByLabelText("User"), { target: { value: KIM.id } });
+  giveMembers(KIM);
+  fireEvent.click(sharing().getByRole("button", { name: "Share" }));
+  await settle();
+  expect(server.sent).toEqual([
+    { method: "PUT", path: `${PATH}/members/u2`, body: { access: "read" } },
+  ]);
+  expect(sharing().getByRole("button", { name: "End the access of Kim" })).toBeTruthy();
+});
+
 test("the owner hands a project over to a user who is picked", async () => {
   giveProject({ owner: ROBIN, remote: "https://git.example.org/cars.git" });
+  giveMembers();
   await open();
   expect(card().getByText("You own this project.")).toBeTruthy();
   await press("Hand over");
   // What it means stands there before anything is sent.
+  expect(card().getByText(/^You can then read the project/).textContent).toContain(
+    "change nothing in it, until the new owner ends that access.",
+  );
   expect(card().getByText(/^The credential for the Git server is removed\./).textContent).toMatch(
     /If the repository is private, the next run fails until somebody enters a new one\.$/,
   );
@@ -69,12 +102,19 @@ test("the owner hands a project over to a user who is picked", async () => {
   await press("Hand the project over");
   expect(card().getByRole("alert").textContent).toBe(detail);
   server.answers.delete(path);
-  giveProject({ owner: KIM });
+  giveProject({ owner: KIM, access: "read" });
+  giveMembers(ROBIN);
   await press("Hand the project over");
   expect(server.sent.at(-1)).toEqual({ method: "PUT", path, body: { user_id: "u2" } });
   await tell({ what: "project", project_id: "parking" });
   expect(card().getByText(/^Kim owns this project\./)).toBeTruthy();
   expect(card().queryByRole("button")).toBeNull();
+  // The list of who has access is loaded again with the new owner.
+  expect(sharing().getByText("Kim owns this project.")).toBeTruthy();
+  expect(sharing().getByRole("list", { name: "Users with access" }).textContent).toContain(
+    "You",
+  );
+  expect(sharing().queryByRole("button")).toBeNull();
 });
 
 test("a list of users that cannot be loaded is said at the choice of the next owner", async () => {

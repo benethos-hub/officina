@@ -456,9 +456,12 @@ const PAGES: Page[] = [
     owner: [
       "Archive the project",
       "Change",
+      "End the access of Bo",
       "Hand over",
       "Remove it",
       "Replace the credential",
+      "Share",
+      "User",
     ],
   },
 ];
