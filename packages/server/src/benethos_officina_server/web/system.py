@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import Depends, FastAPI
+from fastapi import FastAPI
 
 from benethos_officina_common.states import Ability
 from benethos_officina_common.system import (
@@ -19,11 +19,7 @@ from benethos_officina_common.system import (
 from benethos_officina_server.domain import system
 from benethos_officina_server.domain.parts import Part
 from benethos_officina_server.web.answers import user_sent
-from benethos_officina_server.web.asking import (
-    NOT_AN_ADMINISTRATOR,
-    By,
-    refuse_other_users,
-)
+from benethos_officina_server.web.asking import NOT_AN_ADMINISTRATOR, By
 
 
 def add_system_routes(app: FastAPI, known: system.System) -> None:
@@ -76,11 +72,7 @@ def add_system_routes(app: FastAPI, known: system.System) -> None:
         """
         return _settings_sent(await known.settings())
 
-    @app.put(
-        "/api/settings",
-        dependencies=[Depends(refuse_other_users)],
-        responses=NOT_AN_ADMINISTRATOR,
-    )
+    @app.put("/api/settings", responses=NOT_AN_ADMINISTRATOR)
     async def set_settings(settings: SettingsForAll, by: By) -> KeptSettings:
         """Set all of them at once. What is left out goes back to its first value.
 

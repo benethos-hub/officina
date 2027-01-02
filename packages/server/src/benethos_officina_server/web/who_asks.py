@@ -16,6 +16,7 @@ from starlette.requests import HTTPConnection
 from starlette.responses import JSONResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from benethos_officina_server.domain.rights import Right
 from benethos_officina_server.domain.users.brakes import TooManyTriesError
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.signed_in import SignedIn
@@ -25,23 +26,14 @@ from benethos_officina_server.web.origin import (
     names_own_page,
     over_tls,
 )
+from benethos_officina_server.web.paths import PATHS
 
 _log = logging.getLogger(__name__)
 
 # The paths of the sign-in itself.
-OPEN = frozenset(
-    {(method, "/api/session") for method in ("GET", "POST", "DELETE")}
-    | {("POST", "/api/session/second-factor")}
-    | {("POST", "/api/session/second-factor/passkey")}
-)
+OPEN = frozenset(path for path, needs in PATHS.items() if needs.right == Right.NOTHING)
 # What works before a one-time password was changed.
-_WITH_A_PASSWORD_DUE = OPEN | {("PUT", "/api/me/password")}
-# What is about the users, with everything below it. A program with a token does not
-# reach it. It learns whose token it has all the same.
-_ABOUT_USERS = ("/api/me", "/api/users", "/api/sign-ins")
-_WITH_A_TOKEN = frozenset({("GET", "/api/me")})
-# What every agent of every project is told. A program reads it and does not change it.
-_WITHOUT_A_TOKEN = frozenset({("PUT", "/api/settings")})
+_WITH_A_PASSWORD_DUE = OPEN | {"PUT /api/me/password"}
 # More than an IPv6 address with the name of its network takes.
 _LONGEST_ADDRESS = 64
 # A browser takes a cookie with this name from the server itself over HTTPS alone. The
@@ -139,23 +131,22 @@ class WhoAsks:
     def _refusal(
         self, connection: HTTPConnection, signed_in: SignedIn | None
     ) -> JSONResponse | None:
-        method, path = connection.scope["method"], connection.scope["path"]
+        method = connection.scope["method"]
+        asked = f"{method} {connection.scope['path']}"
         # This holds for the open paths too, and for a program with a token.
         if method not in _READS and not is_own_page(connection):
             return _refused(403, "The page of another site cannot do this.")
         if signed_in is None:
-            if (method, path) in OPEN:
+            if asked in OPEN:
                 return None
             return _refused(401, "Nobody is signed in.")
         if signed_in.session_id is None:
-            if _is_closed_to_tokens(method, path):
-                return _refused(403, "A token does not reach this.")
             return None
         # The browser adds the cookie by itself. So the request has to say that a page
         # of this server sent it.
         if method not in _READS and not names_own_page(connection):
             return _refused(403, "The request does not name this server as its origin.")
-        if signed_in.password_due and (method, path) not in _WITH_A_PASSWORD_DUE:
+        if signed_in.password_due and asked not in _WITH_A_PASSWORD_DUE:
             return _refused(403, "The one-time password has to be changed first.")
         return None
 
@@ -231,17 +222,6 @@ def _token_in(connection: HTTPConnection) -> str | None:
     """Return the token of a request. One in the address is none, since logs keep it."""
     scheme, _, value = connection.headers.get("authorization", "").partition(" ")
     return value.strip() if scheme.lower() == "bearer" else None
-
-
-def _is_closed_to_tokens(method: str, path: str) -> bool:
-    asked = (method, path)
-    return asked in _WITHOUT_A_TOKEN or (
-        asked not in _WITH_A_TOKEN and _is_about_users(path)
-    )
-
-
-def _is_about_users(path: str) -> bool:
-    return any(path == one or path.startswith(f"{one}/") for one in _ABOUT_USERS)
 
 
 def _refused(

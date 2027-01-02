@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import Iterable, Iterator, Mapping
 from contextlib import contextmanager
-from typing import Any
+from typing import Any, Final
 
-from fastapi import HTTPException
+from fastapi import HTTPException, WebSocket
 
 from benethos_officina_server.domain.copies import NoWorkplaceAboveError
 from benethos_officina_server.domain.memory import by_person
@@ -40,6 +40,22 @@ from benethos_officina_server.domain.runs.given_files import TextFilesError
 UNKNOWN_PROJECT: dict[int | str, dict[str, Any]] = {
     404: {"description": "Unknown project"}
 }
+# A live connection closes with this and the status that a request would get.
+_OF_LIVE: Final = 4000
+
+
+def wrong_fields(problems: Iterable[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Name the fields that are wrong. What was sent can be a secret."""
+    told = ("type", "loc", "msg")
+    return [{name: one[name] for name in told} for one in problems]
+
+
+async def close_live(websocket: WebSocket, status: int, reason: str) -> None:
+    """Close a live connection as a request with that status would be refused.
+
+    A browser is told the reason only when the connection was accepted before.
+    """
+    await websocket.close(_OF_LIVE + status, reason)
 
 
 @contextmanager
