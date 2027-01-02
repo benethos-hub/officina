@@ -1327,8 +1327,9 @@ person asks for it. The server keeps both in PostgreSQL.
   - `left_out` names what of the commit is not in it. That is a repository inside of this
     one, a link that leads out of it, or a name that is not safe to unpack.
   - The server reads the names in a pack when its last part arrives. With a name that would
-    not land in the folder `repository` the whole pack is `failed`, and also when it cannot
-    be read. A worker leaves out such names before, so then something is wrong with the pack.
+    not land in the folder `repository` the whole pack is `failed`. That holds also when an
+    entry carries a second name, and when the pack cannot be read. A worker writes no such
+    pack, so then something is wrong with it.
   - The answer is 409 without a repository, and before the first run of the project.
   - A project has one pack. A new one takes the place of one that ended. A download of the
     one before breaks off then.
