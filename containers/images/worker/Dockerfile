@@ -19,7 +19,10 @@ WORKDIR /src
 
 # The lock file is read for the whole workspace, so every package of it is needed.
 COPY pyproject.toml uv.lock ./
-COPY packages packages
+COPY packages/client packages/client
+COPY packages/common packages/common
+COPY packages/server packages/server
+COPY packages/worker packages/worker
 RUN uv sync --frozen --no-dev --no-editable --no-cache \
         --package benethos-officina-worker
 
