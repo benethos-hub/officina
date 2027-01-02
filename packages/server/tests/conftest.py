@@ -22,6 +22,7 @@ from fastapi import FastAPI
 from httpx import ASGITransport, AsyncClient
 from nats.aio.client import Client
 from nats.js.errors import NotFoundError
+from sqlalchemy import insert
 
 from benethos_officina_common.descriptions.agent_types import (
     CONSOLE_TOOLS,
@@ -56,11 +57,13 @@ from benethos_officina_common.messaging.turns import (
 )
 from benethos_officina_common.states import RunState
 from benethos_officina_common.texts import cut_text
+from benethos_officina_common.users import Access, Role
 from benethos_officina_server.data.messaging.connection import connect
 from benethos_officina_server.data.messaging.stream import create_stream, stream_name
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.revisions import upgrade
 from benethos_officina_server.data.storage.tables.all_tables import metadata
+from benethos_officina_server.data.storage.tables.projects import project_members
 from benethos_officina_server.domain import times
 from benethos_officina_server.domain.catalog import DIRECTORY_TYPE, Catalog
 from benethos_officina_server.domain.chats.chats import Chats
@@ -108,6 +111,7 @@ from benethos_officina_server.domain.users import passwords
 from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.domain.workers import Workers
+from benethos_officina_server.shared import places
 from benethos_officina_server.web.app import create_app
 from benethos_officina_server.web.parts import PartsOfWeb
 from benethos_officina_server.web.who_asks import SignIn
@@ -126,6 +130,7 @@ BeginRun = Callable[..., Awaitable[UUID]]
 Start = Callable[..., Awaitable[Task]]
 Working = Callable[..., Awaitable[UUID]]
 UntilWaiting = Callable[[int], Awaitable[None]]
+GiveAccess = Callable[[UUID, UUID, Access], Awaitable[None]]
 
 
 class AsUser(Protocol):
@@ -143,6 +148,17 @@ def cheap_hashes(monkeypatch: pytest.MonkeyPatch) -> None:
     """
     monkeypatch.setattr(passwords, "_MEMORY", 8)
     monkeypatch.setattr(passwords, "_PASSES", 1)
+
+
+@pytest.fixture(autouse=True)
+def side_of_the_switch(
+    request: pytest.FixtureRequest, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Let projects be private, or open to everybody, for a test that names a side."""
+    mark = request.node.get_closest_marker("projects")
+    if mark is not None:
+        (side,) = mark.args
+        monkeypatch.setattr(places, "_PRIVATE", {"private": True, "open": False}[side])
 
 
 @pytest.fixture(scope="session")
@@ -205,6 +221,17 @@ def stored_user_id(signed_in: Any, tables: str, let_in: Any) -> UUID:
 
 
 @pytest.fixture
+async def another_user_id(database: Database) -> UUID:
+    """A user beside the one of the test, who is no administrator."""
+    async with database.transaction() as data:
+        made = await data.users.add(
+            uuid4(), "Bo", "bo", "a hash", datetime.now(UTC), role=Role.USER
+        )
+    assert made is not None
+    return made.id
+
+
+@pytest.fixture
 def as_user(user_id: UUID) -> AsUser:
     """Name the user of the test in each call that says who acts and names no one."""
 
@@ -216,6 +243,20 @@ def as_user(user_id: UUID) -> AsUser:
         return part
 
     return act
+
+
+@pytest.fixture
+def give_access(database: Database) -> GiveAccess:
+    """Let a user into a project of another one, straight at the storage."""
+
+    async def give(project_id: UUID, user_id: UUID, access: Access) -> None:
+        row = insert(project_members).values(
+            project_id=project_id, user_id=user_id, access=access
+        )
+        async with database.transaction() as data:
+            await data.projects._connection.execute(row)
+
+    return give
 
 
 @pytest.fixture

@@ -8,7 +8,8 @@ Every query over several projects asks one of the two:
   the user lets agents work, with ``in_operable``. That is ``Right.OPERATE``.
 
 The rules stand in ``readable_projects`` and ``operable_projects`` alone. So no query
-holds a part of them. Every user has both rights in every project so far.
+holds a part of them. What they say of many projects, ``access_at`` in
+``domain/rights.py`` says of one.
 """
 
 from __future__ import annotations
@@ -19,17 +20,33 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, Select, exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncConnection
 
-from benethos_officina_server.data.storage.tables.projects import projects
+from benethos_officina_common.users import Access
+from benethos_officina_server.data.storage.tables.projects import (
+    project_members,
+    projects,
+)
+from benethos_officina_server.shared.places import projects_are_private
 
 
 def readable_projects(by: UUID) -> Select[tuple[UUID]]:
     """Select the ids of the projects that a user reads."""
-    return select(projects.c.id)
+    return _projects_of(by, Access.READ, Access.WRITE)
 
 
 def operable_projects(by: UUID) -> Select[tuple[UUID]]:
     """Select the ids of the projects in which a user lets agents work."""
-    return readable_projects(by)
+    return _projects_of(by, Access.WRITE)
+
+
+def _projects_of(by: UUID, *enough: Access) -> Select[tuple[UUID]]:
+    """Select the projects of a user, and those to which one of these accesses leads."""
+    every = select(projects.c.id)
+    if not projects_are_private():
+        return every
+    given = select(project_members.c.project_id).where(
+        project_members.c.user_id == by, project_members.c.access.in_(enough)
+    )
+    return every.where(or_(projects.c.owner_id == by, projects.c.id.in_(given)))
 
 
 def in_readable(by: UUID, project_id: ColumnElement[Any]) -> ColumnElement[bool]:

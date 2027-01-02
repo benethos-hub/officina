@@ -78,10 +78,11 @@ The test `tests/test_layers.py` holds these rules.
 user lets agents work. Every list over several projects asks for the first: the
 projects, the overview with its counts, the search, the runs, what waits, the state, the
 skills and the live news. So do the move of a chat and `after` in the runs. The request
-that ends every pause acts on what it finds, so it asks for the second. Every user has
-both in every project so far. `tests/test_project_access.py` names for each list which
-of the two it asks, leaves one project out and wants it in none of them. A new list
-without the id of a project is entered there.
+that ends every pause acts on what it finds, so it asks for the second.
+[Who has access to a project](#who-has-access-to-a-project) says who has which.
+`tests/test_project_access.py` names for each list which of the two it asks, leaves one
+project out and wants it in none of them. A new list without the id of a project is
+entered there.
 
 Two modules stand above the layers: `command` holds the command, and `service`
 connects the parts to one process.
@@ -252,7 +253,7 @@ task to bring a result in, since the next result of the project waits for it.
 Each project belongs to one user. That is who entered it, also by taking a chat into a new
 project.
 
-- `owner` of a project names the user. Everybody still works in every project.
+- `owner` of a project names the user.
 - A user who was removed or switched off while the request came in enters no project.
   The answer is 401.
 - `PUT /api/projects/{id}/owner` with a `user_id` gives the project to another user. Only
@@ -271,6 +272,23 @@ project.
 - A user who is switched off keeps the projects. Nothing else happens to them.
 - A user who owns a project is removed only together with a next owner for it.
   [Managing the users](#managing-the-users) says how.
+
+## Who has access to a project
+
+A project is for its owner, and for the users to whom the owner gave an access. The server
+can hold that, and it does not do so yet. **Every project is open today.** Every user has
+the rights of the owner in each of them.
+
+- `projects_are_private` in `shared/places.py` says which of the two holds. It is a
+  constant in the code and no setting.
+- An access is to read the project, or to write in it. Who writes can read, and lets the
+  agents there work. The owner alone changes the project itself.
+- An administrator has no more than others. Who has no access gets the answer of a project
+  that is not there.
+- The table `project_members` holds one row for each project and user. The owner has none.
+- Two modules ask whether projects are private. `access_at` in `domain/rights.py` says what
+  a user has at one project, and `data/storage/project_access.py` says it for a list.
+- To hand a project over takes its real owner, also while every project is open.
 
 ## The archive
 
@@ -968,7 +986,8 @@ of the kind `chat`, and it is the only thread without a project.
   them answers as for an id that nobody has. An administrator sees no more than others.
 - A list, a count and a search hold the own chats alone. A live connection knows who asks,
   and it leaves out what is of a chat of somebody else.
-- A chat that moved into a project is open to every user, with all its runs and files.
+- A chat that moved into a project is there for all who read the project, with all its
+  runs and files.
 - Each text of a person is a run in the line of the chat. A text that comes while the agent
   works waits. The next run begins when the one before it has ended, also when that one
   failed or was stopped. A chat is never held.
@@ -1194,9 +1213,8 @@ person asks for it. The server keeps both in PostgreSQL.
   - A worker that is lost leaves its task to another one. After three attempts, or three
     hours after it was asked for, a pack has failed. A pack of which nothing was heard for
     30 minutes waits again.
-  - Every user sees every project today, and can start an agent that reads its repository.
-    So a pack opens nothing more. To ask for one needs the right to read the project, and
-    so does the download.
+  - To ask for a pack needs the right to read the project, and so does the download. So who
+    reads a project can take the files of its repository along.
 - A worker hands a file over in parts of 500 kilobytes, one request for each, and reads
   one in the same way. It can do so for the project of an agent whose turn it has. A
   file whose last part is missing is seen by nobody. The next save in the project
@@ -1405,17 +1423,21 @@ fails. The server refuses such a path with 403 and writes an error into its log.
 | `NOTHING` | the sign-in | everybody |
 | `SIGN_IN` | the own user, the lists over all projects, a new project and a new chat | every user |
 | `ADMINISTER` | the users, the record of the sign-ins, a change of the settings for all projects | an administrator |
-| `READ` | read a project or a chat and what belongs to it | in a project every user, in a chat the one who began it |
-| `OPERATE` | let the agents there work: give them a task, write to them, stop them | the same |
-| `OWN` | change the project or the chat itself | the same |
+| `READ` | read a project or a chat and what belongs to it | its owner, and who has an access |
+| `OPERATE` | let the agents there work: give them a task, write to them, stop them | its owner, and who has an access to write |
+| `OWN` | change the project or the chat itself | its owner |
 
 - The last three are about one project or one chat. One query finds it from the id in the
-  path, also when that is the id of a thread, a run, an agent, a point or a file. A file
-  that waits for its text is for the one who sent it.
+  path, also when that is the id of a thread, a run, an agent, a point or a file. It gives
+  the owner and the access of the one who asks along. A file that waits for its text is for
+  the one who sent it.
+- A chat belongs to the one who began it, and nobody is given an access to one yet. While
+  [every project is open](#who-has-access-to-a-project), every user has the three in every
+  project.
 - A list over several projects needs `SIGN_IN` alone. `data/storage/project_access.py`
   says what of it its reader gets.
-- Every user has `OWN` in every project today. To hand one over takes its owner all the
-  same. The domain asks for that in `may_hand_over`.
+- To hand a project over takes its real owner, also while every user has `OWN` in it. The
+  domain asks for that in `may_hand_over`.
 - A user who does not see the project or the chat gets 404, in the same words as for an id
   that nothing has. `domain/rights.py` tells that apart from a user who sees it and may not
   do this, which is 403.
@@ -1614,8 +1636,8 @@ session or the token of the request. No request names one.
   from before.
 - A new name of a chat leaves no trace, and neither does letting a line go on.
 - No agent and no worker learns the name or the id of a user. They read "a person".
-- Every user does everything in every project. The settings for all projects are for an
-  administrator alone. A chat and a file that waits for its text belong to one user.
+- The settings for all projects are for an administrator alone. A chat and a file that
+  waits for its text belong to one user.
 - The chats of a user who was removed are seen by nobody. They stay in the store. This is
   a known limit.
 

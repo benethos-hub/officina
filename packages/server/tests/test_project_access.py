@@ -2,7 +2,7 @@
 
 Each test lets a condition in ``data/storage/project_access.py`` leave one of two
 projects out. What is there of that project is then in no list, no count and no live
-news.
+news. The last tests are about the two conditions themselves.
 """
 
 from __future__ import annotations
@@ -24,6 +24,7 @@ from benethos_officina_common.messaging.events import SkillLoadEnded
 from benethos_officina_common.messaging.memory import PointKind
 from benethos_officina_common.messaging.signs import RequestSign
 from benethos_officina_common.states import PointLevel, PointState
+from benethos_officina_common.users import Access
 from benethos_officina_server.data.storage import project_access
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.data.storage.tables.projects import projects
@@ -364,13 +365,11 @@ async def test_a_text_takes_no_file_of_a_project_that_is_left_out(
     assert await along(file_id) == await along(uuid4())
 
 
-@pytest.mark.parametrize("condition", [READS, OPERATES])
 async def test_only_pauses_that_may_be_ended_one_by_one_end_together(
-    condition: str, api: AsyncClient, fill: Fill, leave_out: LeaveOut
+    api: AsyncClient, fill: Fill, leave_out: LeaveOut
 ) -> None:
     kept, out = await fill("parking"), await fill("harbor")
-    # A project that the user does not read, or one that the user only reads.
-    leave_out(out.id, condition)
+    leave_out(out.id, OPERATES)
     answer = await api.post("/api/agents/go-on", json={"reason": "money"})
     assert answer.status_code == 204, answer.text
     assert await kept.paused.state() != "paused"
@@ -457,3 +456,58 @@ async def test_a_page_that_is_opened_later_gets_no_sign_of_what_is_left_out(
     assert [one.run_id for one in told if isinstance(one, RequestSign)] == [
         kept.busy.run_id
     ]
+
+
+async def _names(database: Database, condition: str, by: UUID) -> set[str]:
+    """Return the names of the projects that a condition lets through for a user."""
+    ids = getattr(project_access, condition)(by)
+    async with database.transaction() as data:
+        found = await data.projects._connection.scalars(
+            select(projects.c.name).where(projects.c.id.in_(ids))
+        )
+        return set(found)
+
+
+@pytest.fixture
+async def given(
+    database: Database, projects: Projects, another_user_id: UUID, give_access: Any
+) -> None:
+    """Two projects of the user of the test are shared with another one, and one not.
+
+    The other user has a project too.
+    """
+    for name, access in (
+        ("read", Access.READ),
+        ("written", Access.WRITE),
+        ("kept", None),
+    ):
+        project = await projects.enter(name)
+        if access is not None:
+            await give_access(project.id, another_user_id, access)
+    await projects.enter("theirs", by=another_user_id)
+
+
+@pytest.mark.projects("private")
+@pytest.mark.usefixtures("given")
+async def test_a_user_has_the_own_projects_and_those_that_were_shared(
+    database: Database, user_id: UUID, another_user_id: UUID
+) -> None:
+    own = {"read", "written", "kept"}
+    for by, reads, operates in (
+        # An administrator, who has no more than others.
+        (user_id, own, own),
+        (another_user_id, {"theirs", "read", "written"}, {"theirs", "written"}),
+        (uuid4(), set(), set()),
+    ):
+        assert await _names(database, READS, by) == reads
+        assert await _names(database, OPERATES, by) == operates
+
+
+@pytest.mark.projects("open")
+@pytest.mark.usefixtures("given")
+async def test_while_projects_are_open_every_user_has_them_all(
+    database: Database, user_id: UUID
+) -> None:
+    for by in (user_id, uuid4()):
+        for condition in (READS, OPERATES):
+            assert len(await _names(database, condition, by)) == 4
