@@ -23,12 +23,15 @@ from sqlalchemy.ext.asyncio import AsyncConnection
 
 from benethos_officina_common.messaging.console import MemoryMode, Mode
 from benethos_officina_common.messaging.requests_to_merge import GitServer
+from benethos_officina_common.users import Access
+from benethos_officina_server.data.storage.members import accesses_to
 from benethos_officina_server.data.storage.named import named, user_in
 from benethos_officina_server.data.storage.project_access import (
     in_readable,
     is_readable,
 )
 from benethos_officina_server.data.storage.tables.columns import by_key
+from benethos_officina_server.data.storage.tables.members import project_members
 from benethos_officina_server.data.storage.tables.projects import (
     project_credentials,
     projects,
@@ -41,6 +44,7 @@ from benethos_officina_server.shared.projects import NewProject, Project
 PROJECTS = select(
     *by_key(*projects.c),
     named(projects.c.owner_id, "owner"),
+    accesses_to(project_members, projects.c.id, "accesses"),
     exists()
     .where(project_credentials.c.project_id == projects.c.id)
     .label("has_credential"),
@@ -213,6 +217,10 @@ def project_of(row: Row[*tuple[Any, ...]]) -> Project:
     fields: dict[str, Any] = {
         **{name: row._mapping[name] for name in names},
         "owner": user_in(row.owner),
+        "accesses": {
+            UUID(user_id): Access(access)
+            for user_id, access in (row.accesses or {}).items()
+        },
         "credential_by_user": user_in(row.credential_by_user),
         "papers": tuple(row.papers),
         "results": Mode(row.results),

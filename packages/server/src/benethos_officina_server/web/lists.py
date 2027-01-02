@@ -51,7 +51,7 @@ def add_list_routes(app: FastAPI, lists: Lists) -> None:
         the description.
         """
         wanted = WantedProjects(state=state, text=text.strip())
-        return project_list_sent(await lists.projects(wanted, by=by))
+        return project_list_sent(await lists.projects(wanted, by=by), by)
 
     @app.get("/api/search")
     async def search(

@@ -277,6 +277,8 @@ export function aProject(name: string, changes: Partial<Project> = {}): Project 
     id: name,
     name,
     owner: { id: "user-1", name: "Ada" },
+    access: "owner",
+    shared: false,
     repository: null,
     makes_repository: false,
     description: "",

@@ -4757,6 +4757,12 @@ export interface components {
             entries: components["schemas"]["Point"][];
         };
         /**
+         * OwnAccess
+         * @description What the one who asks has at a project or a chat.
+         * @enum {string}
+         */
+        OwnAccess: "owner" | "write" | "read";
+        /**
          * OwnSecondFactor
          * @description What the own user has as a second factor.
          */
@@ -5235,6 +5241,9 @@ export interface components {
              */
             id: string;
             owner: components["schemas"]["NamedUser"];
+            access: components["schemas"]["OwnAccess"];
+            /** Shared */
+            shared: boolean;
             /** Name */
             name: string;
             /** Description */
@@ -5517,6 +5526,9 @@ export interface components {
              */
             id: string;
             owner: components["schemas"]["NamedUser"];
+            access: components["schemas"]["OwnAccess"];
+            /** Shared */
+            shared: boolean;
             /** Name */
             name: string;
             /** Description */

@@ -12012,6 +12012,16 @@
         "title": "OpenPoint",
         "description": "A point that a person decides on."
       },
+      "OwnAccess": {
+        "type": "string",
+        "enum": [
+          "owner",
+          "write",
+          "read"
+        ],
+        "title": "OwnAccess",
+        "description": "What the one who asks has at a project or a chat."
+      },
       "OwnSecondFactor": {
         "properties": {
           "devices": {
@@ -13307,6 +13317,13 @@
           "owner": {
             "$ref": "#/components/schemas/NamedUser"
           },
+          "access": {
+            "$ref": "#/components/schemas/OwnAccess"
+          },
+          "shared": {
+            "type": "boolean",
+            "title": "Shared"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -13490,6 +13507,8 @@
         "required": [
           "id",
           "owner",
+          "access",
+          "shared",
           "name",
           "description",
           "instructions",
@@ -14028,6 +14047,13 @@
           "owner": {
             "$ref": "#/components/schemas/NamedUser"
           },
+          "access": {
+            "$ref": "#/components/schemas/OwnAccess"
+          },
+          "shared": {
+            "type": "boolean",
+            "title": "Shared"
+          },
           "name": {
             "type": "string",
             "title": "Name"
@@ -14270,6 +14296,8 @@
         "required": [
           "id",
           "owner",
+          "access",
+          "shared",
           "name",
           "description",
           "instructions",

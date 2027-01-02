@@ -21,6 +21,7 @@ from benethos_officina_common.messaging.memory import PointKind
 from benethos_officina_common.states import PointLevel
 from benethos_officina_common.users import Access, Role
 from benethos_officina_server.data.storage.database import Database
+from benethos_officina_server.domain.projects.projects import Projects
 from benethos_officina_server.domain.rights import Right
 from benethos_officina_server.domain.runs.live import Change, Live
 from benethos_officina_server.domain.runs.reading import StoredRuns
@@ -171,6 +172,66 @@ async def test_somebody_with_access_may_do_what_it_is_for(
         assert await _whole(people["owner"], project) == before
 
 
+async def _sent_of(page: AsyncClient, project_id: str) -> list[tuple[str, bool]]:
+    """Return what each answer with a project says of the access of the one who asks."""
+    path = f"/api/projects/{project_id}"
+    one = await page.get(path)
+    if one.status_code == 404:
+        return []
+    every = (await page.get("/api/projects")).json()
+    listed = (await page.get("/api/overview/projects")).json()["projects"]
+    found = [one.json(), *(each for each in every + listed if each["id"] == project_id)]
+    assert len(found) == 3
+    return [(each["access"], each["shared"]) for each in found]
+
+
+async def test_a_project_says_what_the_one_who_asks_has_there(
+    people: dict[str, AsyncClient], project: dict[str, Any]
+) -> None:
+    found = {
+        who: await _sent_of(page, project["project_id"]) for who, page in people.items()
+    }
+    assert found == {
+        "owner": [("owner", True)] * 3,
+        "writer": [("write", True)] * 3,
+        "reader": [("read", True)] * 3,
+        "stranger": [],
+        "administrator": [],
+    }
+    alone = (await people["reader"].post("/api/projects", json={"name": "own"})).json()
+    assert (alone["access"], alone["shared"]) == ("owner", False)
+
+
+@pytest.mark.projects("open")
+async def test_while_projects_are_open_everybody_counts_as_the_owner(
+    people: dict[str, AsyncClient], project: dict[str, Any]
+) -> None:
+    for who, page in people.items():
+        found = await _sent_of(page, project["project_id"])
+        assert found == [("owner", True)] * 3, who
+
+
+async def test_an_access_that_ends_while_a_project_is_read_hides_it(
+    project: dict[str, Any],
+    reader: Any,
+    database: Database,
+    projects: Projects,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The right was asked before. What is sent says what is so at the end."""
+    look = projects.one
+
+    async def one(project_id: UUID) -> Any:
+        await _end_access(database, project, reader.id)
+        return await look(project_id)
+
+    monkeypatch.setattr(projects, "one", one)
+    path = f"/api/projects/{project['project_id']}"
+    assert _told(await reader.api.get(path)) == _told(
+        await reader.api.get(f"/api/projects/{uuid4()}")
+    )
+
+
 def _follow(address: str, path: str, person: Any) -> connect:
     headers = {"Cookie": person.headers["Cookie"]}
     return connect(address + path, additional_headers=headers)
@@ -238,6 +299,9 @@ async def test_the_connections_of_a_user_end_when_an_access_ends(
         live.put(change)
         for connection in (of_owner, of_reader):
             assert (await _next_change(connection))["what"] == "project"
+        # The first event says that the server looked at the run already.
+        for connection in (run_of_owner, run_of_reader):
+            assert (await _next_change(connection))["run_id"] == project["run_id"]
         await _end_access(database, project, reader.id)
         live.end_connections_of(reader.id)
         # The page joins again after a code below 4000.
@@ -246,7 +310,9 @@ async def test_the_connections_of_a_user_end_when_an_access_ends(
         # Nobody else notices.
         live.put(change)
         assert (await _next_change(of_owner))["what"] == "project"
-        assert (await _next_change(run_of_owner))["run_id"] == project["run_id"]
+        answered = await run_of_owner.ping()
+        async with asyncio.timeout(5):
+            await answered
     # Then the run is not there, and the lists say nothing of the project.
     async with (
         _follow(address, run, reader) as run_of_reader,

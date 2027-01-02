@@ -30,7 +30,8 @@ def add_owner_routes(app: FastAPI, owners: Owners) -> None:
         A program with a token does not do this.
         """
         try:
-            return project_sent(await owners.hand_over(project_id, to.user_id, by=by))
+            given = await owners.hand_over(project_id, to.user_id, by=by)
+            return project_sent(given, by)
         except UnknownProjectError:
             raise unknown_project() from None
         except NotAllowedError:

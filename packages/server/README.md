@@ -293,6 +293,9 @@ the rights of the owner in each of them.
   agents there work. The owner alone changes the project itself.
 - An administrator has no more than others. Who has no access gets the answer of a project
   that is not there.
+- A project says in `access` what the one who asks has there: `owner`, `write` or `read`.
+  `shared` says whether anybody has an access beside the owner. While every project is open,
+  `access` is `owner` for every user.
 - The table `project_members` holds one row for each project and user who has an access.
 - Two modules ask whether projects are private. `access_at` in `domain/rights.py` says what
   a user has at one project, and `data/storage/project_access.py` says it for a list.
@@ -1143,9 +1146,10 @@ person asks for it. The server keeps both in PostgreSQL.
     place in the archive. Of a removed file it says who removed it and until when it can
     come back. A file goes along as it is, and nothing in it is struck.
   - `project.json` holds every setting of the project, in the form of
-    `GET /api/projects/{id}`. It says whether there is a credential for the remote and who
-    set it. The credential itself is in no file. `changes.md` tells what persons did with
-    the project itself, as `GET /api/projects/{id}/changes` does, the first change first.
+    `GET /api/projects/{id}` for the one who takes it along. It says whether there is a
+    credential for the remote and who set it. The credential itself is in no file.
+    `changes.md` tells what persons did with the project itself, as
+    `GET /api/projects/{id}/changes` does, the first change first.
   - The memory is in the folder `memory`, with a Markdown file for each point. These are
     the entries of the project and the points of its threads and of single agents, in every
     state, and the notes of the coordinator. A file says at its top whose the point is and

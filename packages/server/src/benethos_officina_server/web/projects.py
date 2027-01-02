@@ -41,7 +41,8 @@ def add_project_routes(app: FastAPI, projects: Projects) -> None:
     async def list_projects(by: By, archived: bool = False) -> list[Project]:
         """List the projects. With `archived` those in the archive are among them."""
         return [
-            project_sent(one) for one in await projects.every(by=by, archived=archived)
+            project_sent(one, by)
+            for one in await projects.every(by=by, archived=archived)
         ]
 
     @app.post(
@@ -56,14 +57,15 @@ def add_project_routes(app: FastAPI, projects: Projects) -> None:
         """
         try:
             with refuse_gone(), refuse_unknown_type(), _refuse_remote():
-                return project_sent(await projects.enter(**new.model_dump(), by=by))
+                entered = await projects.enter(**new.model_dump(), by=by)
+                return project_sent(entered, by)
         except NameTakenError:
             raise HTTPException(409, "You have a project with this name.") from None
 
     @app.get("/api/projects/{project_id}", responses=UNKNOWN_PROJECT)
-    async def read_project(project_id: UUID) -> Project:
+    async def read_project(project_id: UUID, by: By) -> Project:
         try:
-            return project_sent(await projects.one(project_id))
+            return project_sent(await projects.one(project_id), by)
         except UnknownProjectError:
             raise unknown_project() from None
 
@@ -80,7 +82,8 @@ def add_project_routes(app: FastAPI, projects: Projects) -> None:
         fields = cast(ProjectFields, change.model_dump(include=change.model_fields_set))
         try:
             with refuse_unknown_type(), _refuse_remote():
-                return project_sent(await projects.change(project_id, **fields, by=by))
+                changed = await projects.change(project_id, **fields, by=by)
+                return project_sent(changed, by)
         except UnknownProjectError:
             raise unknown_project() from None
         except PinnedAlreadyError as error:
@@ -100,7 +103,7 @@ def add_archive_routes(app: FastAPI, projects: Projects) -> None:
         Its name is free for another project of its owner.
         """
         try:
-            return project_sent(await projects.archive(project_id, by=by))
+            return project_sent(await projects.archive(project_id, by=by), by)
         except UnknownProjectError:
             raise unknown_project() from None
         except ProjectAtWorkError as error:
@@ -119,7 +122,7 @@ def add_archive_routes(app: FastAPI, projects: Projects) -> None:
         """
         name = None if back is None else back.name
         try:
-            return project_sent(await projects.take_back(project_id, name, by=by))
+            return project_sent(await projects.take_back(project_id, name, by=by), by)
         except UnknownProjectError:
             raise unknown_project() from None
         except NameTakenError:

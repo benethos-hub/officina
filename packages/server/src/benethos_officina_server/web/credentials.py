@@ -30,7 +30,8 @@ def add_credential_routes(app: FastAPI, credentials: Credentials) -> None:
         """Store the credential for the remote. No request returns it."""
         credential = Credential(user=new.user, secret=new.secret)
         try:
-            return project_sent(await credentials.keep(project_id, credential, by=by))
+            kept = await credentials.keep(project_id, credential, by=by)
+            return project_sent(kept, by)
         except UnknownProjectError:
             raise unknown_project() from None
         except CredentialRefusedError as error:
@@ -40,6 +41,6 @@ def add_credential_routes(app: FastAPI, credentials: Credentials) -> None:
     async def remove_credential(project_id: UUID, by: By) -> Project:
         """Forget the credential. A project that has none stays as it is."""
         try:
-            return project_sent(await credentials.remove(project_id, by=by))
+            return project_sent(await credentials.remove(project_id, by=by), by)
         except UnknownProjectError:
             raise unknown_project() from None

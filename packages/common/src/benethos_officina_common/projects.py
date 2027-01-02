@@ -31,7 +31,7 @@ from benethos_officina_common.texts import (
     PlainName,
     RemoteAddress,
 )
-from benethos_officina_common.users import NamedUser
+from benethos_officina_common.users import NamedUser, OwnAccess
 
 # Each one needs a worker.
 ThreadsAtWork = Annotated[int, Field(ge=1, le=20)]
@@ -49,6 +49,10 @@ class Project(BaseModel):
     id: UUID
     # Who entered it, or got it from the owner before.
     owner: NamedUser
+    # What the one who asks has there.
+    access: OwnAccess
+    # Whether anybody has an access beside the owner.
+    shared: bool
     name: str
     description: str
     # Every agent of the project gets them, behind the instructions of its type.
