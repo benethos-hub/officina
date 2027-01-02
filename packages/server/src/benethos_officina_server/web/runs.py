@@ -33,13 +33,13 @@ def add_run_routes(app: FastAPI, reader: Reader) -> None:
         after: UUID | None = None,
         most: RunsInPage = None,
     ) -> list[Run]:
-        """List the runs, the newest first, without those of the chats of others.
+        """List the runs of the projects and the chats that the reader has access to.
 
-        `project` leaves those of a project. `at_work` leaves out those that wait in a
-        line or have ended. `after` is the id of the last run that the reader has. Those
-        that were entered before it follow. Without `most` at most 100 come, and with
-        `at_work` all of them. A run that writes the directory of a memory is in no
-        list. It is read under its own address.
+        The newest comes first. `project` leaves those of a project. `at_work` leaves
+        out those that wait in a line or have ended. `after` is the id of the last run
+        that the reader has. Those that were entered before it follow. Without `most` at
+        most 100 come, and with `at_work` all of them. A run that writes the directory
+        of a memory is in no list. It is read under its own address.
         """
         if most is None and not at_work:
             most = _RUNS_IN_PAGE

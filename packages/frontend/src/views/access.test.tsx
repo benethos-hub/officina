@@ -17,6 +17,7 @@ const CHAT: Chat = {
   title: "Tide tables",
   opened_at: "2026-09-18T10:00:00Z",
   opened_by_user: { id: "u2", name: "Kim" },
+  access: "read",
   runs: [],
 };
 

@@ -58,6 +58,7 @@ function give(runs: RunOfThread[]) {
     title: "Tables",
     opened_at: "2026-01-02T03:04:05Z",
     opened_by_user: null,
+    access: "owner",
     runs,
   };
   server.gives.set(PATH, chat);

@@ -17,6 +17,7 @@ from benethos_officina_server.data.storage.database import (
     is_of_database,
 )
 from benethos_officina_server.domain.repeating import repeat
+from benethos_officina_server.domain.rights import NotAllowedError, Right
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.tasks import Tasks
 from benethos_officina_server.domain.tree.messages import (
@@ -43,10 +44,10 @@ class Pauses:
     async def go_on(self, agent_id: UUID, *, by: UUID) -> None:
         """Let a paused agent go on now. ``by`` is the user who asks for it.
 
-        Raise ``UnknownReceiverError`` or ``NotPausedError``.
+        Raise ``UnknownReceiverError``, ``NotAllowedError`` or ``NotPausedError``.
         """
         async with self._database.transaction() as data:
-            run = await lock_run_of(data, agent_id, by)
+            run = await lock_run_of(data, agent_id, Right.OPERATE, by=by)
             agent = await data.agents.lock(agent_id)
             if agent is None:
                 raise UnknownReceiverError(str(agent_id))
@@ -58,13 +59,14 @@ class Pauses:
     async def every_go_on(self, reason: PauseReason, *, by: UUID) -> None:
         """Let all agents go on now that are paused for a reason.
 
-        These are those on which the user ``by`` decides. Each goes on by itself, so one
-        whose pause ended meanwhile holds up no other.
+        These are those on which the user ``by`` decides. Each goes on by itself. So one
+        whose pause ended meanwhile holds up no other, and neither does one to which
+        ``by`` lost the access.
         """
         async with self._database.transaction() as data:
             found = await data.waiting_pauses.with_reason(reason, by=by)
         for agent_id in found:
-            with suppress(NotPausedError, UnknownReceiverError):
+            with suppress(NotPausedError, UnknownReceiverError, NotAllowedError):
                 await self.go_on(agent_id, by=by)
 
     async def end_due(self) -> None:
