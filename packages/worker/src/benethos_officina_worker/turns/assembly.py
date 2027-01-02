@@ -35,7 +35,7 @@ from benethos_officina_worker.turns.commands import commands_for
 from benethos_officina_worker.turns.conversation import Conversation, Messages
 from benethos_officina_worker.turns.files import files_for
 from benethos_officina_worker.turns.remote import SignIns, remote_for
-from benethos_officina_worker.turns.repeating import Repeated
+from benethos_officina_worker.turns.repeating import BRIEFLY, Repeated
 from benethos_officina_worker.turns.reporting import Reporter
 from benethos_officina_worker.turns.requests_to_merge import request_for
 from benethos_officina_worker.turns.signs import Signs, Watched
@@ -167,7 +167,7 @@ async def _place_for(
         briefing,
         copies,
         task.workplace,
-        lambda name: means.model_for(name, marks),
+        lambda name: _asked_briefly(means, means.model_for(name, marks)),
         reporter,
         remote,
     )
@@ -207,6 +207,11 @@ def _workplace_of(task: Task, briefing: Briefing) -> WorkplaceOfAgent | None:
     )
 
 
+def _asked_briefly(means: Means, model: Model) -> Model:
+    """Return a model that is asked beside the agent, which waits for its answer."""
+    return Repeated(model, means.repeat_within, at_most=BRIEFLY)
+
+
 def _web_for(
     means: Means,
     marks: Marks,
@@ -217,7 +222,9 @@ def _web_for(
     """Return the web, which an agent has with a search or with links to read."""
     if means.searcher is None and not attachments.has_links:
         return None
-    searcher = None if means.searcher is None else means.searcher(marks)
+    searcher = None
+    if means.searcher is not None:
+        searcher = _asked_briefly(means, means.searcher(marks))
     return WebOfAgent(searcher, reporter, asks.find_page, attachments.links)
 
 
