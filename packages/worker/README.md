@@ -727,6 +727,7 @@ search fails with a reason. The log says at the start whether the worker searche
 
 - A search is a request of its own to that model. The search runs at the provider of
   the model, so the worker contacts no search service.
+- A search has 90 seconds as a whole. After that it fails.
 - Only the search of Anthropic is supported, directly or through the gateway. An entry
   of the gateway then has to name the protocol of Anthropic. With another one the
   worker does not search, and its log says why.
