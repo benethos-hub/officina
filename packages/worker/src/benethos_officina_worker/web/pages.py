@@ -22,6 +22,12 @@ from urllib.parse import urldefrag, urlsplit
 import httpx2
 
 from benethos_officina_worker.shared.caller import CALLER
+from benethos_officina_worker.web.below import path_below
+from benethos_officina_worker.web.targets import (
+    Target,
+    targets_of_page,
+    targets_of_text,
+)
 from benethos_officina_worker.web.text import lines_of_page, lines_of_text
 
 # How long a page may take, in seconds, and how large it may be, in bytes.
@@ -57,6 +63,8 @@ class Checked:
 class Page:
     address: str
     lines: list[str]
+    # Where its links lead, in the order of the page.
+    targets: tuple[Target, ...] = ()
 
 
 def without_mark(address: str) -> str:
@@ -64,29 +72,28 @@ def without_mark(address: str) -> str:
     return urldefrag(address.strip()).url
 
 
-async def fetch(address: str, *, inside: bool = False) -> Page:
+async def fetch(
+    address: str, *, inside: bool = False, below: str | None = None
+) -> Page:
     """Fetch a page and return its text, or raise ``PageError``.
 
     With ``inside`` the address may lead inside a network. An address at which the
     machines of a cloud provider get their credentials is refused all the same.
+    ``below`` is the address of a link. The page then lies below it, and so does each
+    address to which it sends on.
     """
     download = _guarded_download()
-    host = _host(address)
-    port = _port(address)
     last = address
 
     def look_at(request: Any) -> None:
         """Look at each address before it is asked. The guard has passed it."""
         nonlocal last
-        if _host(request.url) != host:
-            raise PageError(
-                f"It sends on to another host, to {request.url[:300]}. That one is"
-                " not followed."
-            )
-        # Inside a network another port is another service.
-        if inside and _port(request.url) not in {port, _secure(port)}:
-            raise PageError("It sends on to another port. That one is not followed.")
+        _refuse_way_on(address, request.url, inside=inside, below=below)
         last = request.url
+
+    # Refused before the guard asks where its host leads.
+    _host(address)
+    _port(address)
 
     try:
         async with asyncio.timeout(_WITHIN):
@@ -103,7 +110,7 @@ async def fetch(address: str, *, inside: bool = False) -> Page:
                 per_request_headers=look_at,
             )
         # A large page takes a while. The worker does other things meanwhile.
-        lines = await asyncio.to_thread(_lines, response)
+        lines, targets = await asyncio.to_thread(_read, response, last)
     except PageError:
         raise
     except TimeoutError:
@@ -118,7 +125,26 @@ async def fetch(address: str, *, inside: bool = False) -> Page:
         raise PageError(f"It failed: {type(error).__name__}.") from None
     if not lines:
         raise PageError("It holds no text. A script may build it in the browser.")
-    return Page(last, lines)
+    return Page(last, lines, targets)
+
+
+def _refuse_way_on(
+    address: str, target: str, *, inside: bool, below: str | None
+) -> None:
+    """Raise ``PageError`` when a page may not send on from an address to another."""
+    if _host(target) != _host(address):
+        raise PageError(
+            f"It sends on to another host, to {target[:300]}. That one is not followed."
+        )
+    # Inside a network another port is another service.
+    port = _port(address)
+    if inside and _port(target) not in {port, _secure(port)}:
+        raise PageError("It sends on to another port. That one is not followed.")
+    if below is not None and path_below(target, below) is None:
+        raise PageError(
+            "It sends on to a place that is not below the address of the link. That one"
+            " is not followed."
+        )
 
 
 async def checked(address: str, *, inside: bool = False) -> Checked:
@@ -191,7 +217,10 @@ def _secure(port: int) -> int:
     return 443 if port == 80 else port
 
 
-def _lines(response: httpx2.Response) -> list[str]:
+def _read(
+    response: httpx2.Response, address: str
+) -> tuple[list[str], tuple[Target, ...]]:
+    """Return the lines of a page and where its links lead."""
     kind = response.headers.get("content-type", "").split(";")[0].strip().lower()
     if kind not in _HTML | _OTHER_TEXT and not kind.startswith("text/"):
         raise PageError(f"It is no text but {kind[:100]}.")
@@ -200,4 +229,6 @@ def _lines(response: httpx2.Response) -> list[str]:
         text = response.content.decode("utf-8" if name in _SLOW else name, "replace")
     except (LookupError, UnicodeError):
         raise PageError("Its letters cannot be read.") from None
-    return lines_of_page(text) if kind in _HTML else lines_of_text(text)
+    if kind in _HTML:
+        return lines_of_page(text), targets_of_page(text, address)
+    return lines_of_text(text), targets_of_text(text)

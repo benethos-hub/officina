@@ -111,10 +111,15 @@ def test_the_dispatcher_sends_a_task_on_a_source_to_a_type_that_reads_it(
 def test_another_address_that_a_source_names_goes_to_a_person(
     catalog: Catalog,
 ) -> None:
-    """The tools refuse such an address. So an agent has to say that it needs it."""
+    """The tools refuse such an address. So an agent has to say that it needs it.
+
+    One below a link is read by the name that the end of a page gives it.
+    """
     [part] = [one for one in catalog.parts if one.name == "from-outside"]
     text = " ".join(part.instructions.split())
-    assert "Otherwise name it in your answer and say what it is needed for." in text
+    assert "Read it when the end of a page behind a link lists it, by the name" in text
+    assert "or when a search found it as well. Otherwise name it in your answer" in text
+    assert "and say what it is needed for. A person decides." in text
 
 
 def test_whoever_has_a_network_is_told_who_reads_a_source_for_it(

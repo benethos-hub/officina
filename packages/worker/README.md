@@ -740,11 +740,23 @@ search fails with a reason. The log says at the start whether the worker searche
   the provider was asked, the pages and the tokens.
 - The tool `read_page` reads a page as plain text, 20,000 characters at a time. It
   reads only an address that a search of the same run returned, or a link of the
-  project. The server knows which these are.
+  project. The server knows which these are. It also reads a page below a link that a page
+  of this link named in the same turn.
 - A project names its links, each with a name and an address. An agent gives the name.
   The worker asks the server for the address each time.
   Reading one needs no model for the search. Whoever names a link lets the workers ask
-  that address, so put no secret into it.
+  that address and those below it, so put no secret into it.
+- The last lines of a page behind a link list the pages below it that the page names, 200
+  at most. Each has a name, such as `rules/install` for the link `rules`, and the words of
+  the page for it. Links in the menu count too. `web/targets` finds them.
+- A page is below when the scheme, the host and the port are those of the link, and its
+  path goes on from the path of the link behind a slash. So a link to a single page such as
+  `guide/index.html` has nothing below it. Neither has one with `http` whose server sends
+  on to `https`. An address with `..`, a backslash or a coded slash is not below. The
+  query of a link is given to no other page, and an address that holds a part of it is not
+  listed. `web/below` decides this.
+- A page below a link may lead inside a network when its link may. It sends on to
+  addresses below the link alone.
 - A link leads inside a network only when a person marked it for that. The worker then
   asks any address that it can reach itself, on the machine it runs on as well. The page
   can send on within the same host and the same port, or from port 80 to port 443. An

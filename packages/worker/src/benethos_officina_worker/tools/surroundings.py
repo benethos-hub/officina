@@ -63,7 +63,7 @@ class Web(Protocol):
         ...
 
     async def read(self, address: str) -> Page:
-        """Fetch a page that a search found. Raise ``ToolFailed`` otherwise."""
+        """Fetch a page that a search or the project named, or raise ``ToolFailed``."""
         ...
 
 

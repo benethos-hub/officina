@@ -683,8 +683,8 @@ documentation calls each of them a filter, not a security boundary.
   that a person entered is the permission for it. When this was
   noted a link was read as one page of text. **Built:** an agent
   reads the source code behind a link, within limits for its size.
-  It is told to copy no code, and nothing checks that. **Open:**
-  whether a page below a link may be read too.
+  It is told to copy no code, and nothing checks that. It also
+  reads a page below a link when a page of the link names it.
 - **Idea, 2026-12-29.** A project is a name with parts that a person
   adds to it one by one: a repository, files and links as context,
   instructions, a memory and skills. Each part is optional. Folders
