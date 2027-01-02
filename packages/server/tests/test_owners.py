@@ -350,7 +350,7 @@ async def _accesses_to(database: Database, path: str) -> dict[str, Access]:
     return {one.name: one.access for one in found}
 
 
-async def test_who_had_a_project_can_read_it_after_handing_it_over(
+async def test_who_had_a_project_can_write_in_it_after_handing_it_over(
     ada: Person, bo: Person, cy: Person, database: Database, give_access: Any
 ) -> None:
     path = await bo.enters("cars")
@@ -361,12 +361,12 @@ async def test_who_had_a_project_can_read_it_after_handing_it_over(
     # An owner needs no access. The others keep theirs.
     assert await _accesses_to(database, path) == {
         "Ada": Access.WRITE,
-        "Bo": Access.READ,
+        "Bo": Access.WRITE,
     }
     assert (await cy.gives(path, bo)).is_success
     assert await _accesses_to(database, path) == {
         "Ada": Access.WRITE,
-        "Cy": Access.READ,
+        "Cy": Access.WRITE,
     }
     # Who hands a project to the own user gets no access to it beside that.
     assert (await bo.gives(path, bo)).is_success

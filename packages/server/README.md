@@ -282,7 +282,7 @@ project.
   next run of a private repository fails until somebody gives a new one.
 - The act `handed_over` names both, the one who did it and in `about_user` the one who got
   the project. Giving a project to the own user changes nothing.
-- The owner before keeps an access to read the project. Who had an access before keeps it
+- The owner before keeps an access to write in the project. Who had an access before keeps it
   too. An access of the next owner goes, since an owner needs none.
 - A user who is switched off keeps the projects. Nothing else happens to them.
 - A user who owns a project is removed only together with a next owner for it.
@@ -315,7 +315,7 @@ access.
 | Request | What it does |
 |---|---|
 | `GET /api/projects/{id}/members` | lists who has access to the project beside its owner, in the order of the names |
-| `PUT /api/projects/{id}/members/{user_id}` | gives a user access. `access` is `read`. The server refuses `write` with 422 so far. |
+| `PUT /api/projects/{id}/members/{user_id}` | gives a user access. `access` is `read` or `write`. |
 | `DELETE /api/projects/{id}/members/{user_id}` | ends the access of a user |
 
 Everybody with access reads the list, and gets 403 for the other two. In all else the three
@@ -634,8 +634,8 @@ command that waits for a verdict.
 
 The coordinator changes links, instructions and attachments, and it removes
 files. It does so only in a run in which the owner of the project took part. The owner
-began the run, wrote to the coordinator or answered a question of it. While every project
-is open, each user counts as the owner here.
+began the run, wrote to the coordinator or answered a question of it. With the switch for
+private projects off, each user counts as the owner here.
 
 - **What another user writes counts for nothing here.** The coordinator is told that only
   the owner can have it changed. When others took part in the run too, the owner has to have
@@ -1092,8 +1092,8 @@ then on, with the same id, the same title and all its runs. There is no way back
   has a name. `makes_repository` asks for an empty repository, and `remote` for one from a
   Git server. A project with an empty one gets no remote later. The project and the move
   are one step, so none stays behind when the chat cannot go.
-- The user has to own the project. For one that the user only has an access to the answer is
-  403.
+- The user has to own the project, or to write in it. For one that the user only reads the
+  answer is 403.
 - Every access to the chat ends with the move. Those to the project say from then on who
   reads it.
 - The server refuses it with 409 while a run of the chat works or waits, for a project in the
