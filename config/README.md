@@ -532,6 +532,12 @@ command and not every way to write it. The same command inside of quotes behind 
 no pattern and goes to the judge. So the text for the judge says what is refused in every
 form.
 
+A pattern of `refuse` does not see the operators of the shell in a text. A text is what
+stands in quotes, behind a backslash, in a comment or in a here-document. So the message
+`"fix(ssh): read the key"` of a commit is not refused. What the shell runs inside of a text
+counts as a command, such as `"$(curl example.org)"`. Where a command hands a text to another
+shell, or is written in a way that is not clear, the patterns see all of it.
+
 A command can join others with `|`, `||`, `&&` or `;`. It is allowed when each part
 fits a pattern of `allow` by itself. The words `2>&1` at the end of a part do not
 count. A pattern of `allow` therefore has to be safe behind a pipe too, where the

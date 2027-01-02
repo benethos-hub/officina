@@ -465,6 +465,9 @@ variable `OFFICINA_WORKER_SANDBOX_IMAGE` names its image. The folder
   judge is unsure and the check asks a person, the turn ends and the agent waits. A
   person allows or refuses the command through the API of the server. Otherwise
   such a command is refused.
+- The fixed rules that refuse a command take no word in a text for one, such as in the
+  message of a commit. The module `commands/shell_text` tells a text from a command. It
+  reads the usual forms alone. For any other form the rules see the command as it stands.
 - The judge sees the command, the task, the type of the agent and the names of the skills
   that lie in the workplace as a person chose them. For a type that works with a remote it
   sees the instructions of the project too, since they can ask for a push. When there are

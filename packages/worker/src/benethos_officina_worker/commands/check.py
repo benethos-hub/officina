@@ -23,6 +23,7 @@ from pydantic_ai.usage import RunUsage, UsageLimits
 from benethos_officina_common.descriptions.agent_types import AgentType
 from benethos_officina_common.descriptions.checks import Check
 from benethos_officina_worker.commands.scripts import MOST_PARTS, Scripts
+from benethos_officina_worker.commands.shell_text import without_texts
 
 Decision = Literal["allow", "refuse", "unsure"]
 
@@ -219,14 +220,15 @@ def _name_of_thread(branch: str | None, *texts: str) -> dict[str, str] | None:
 def by_rules(check: Check, command: str) -> Verdict | None:
     """Return the verdict of the fixed rules, if one of them fits.
 
-    A rule that refuses fits the whole command, without the space around it. A
-    command is allowed when a rule fits each of the parts that the shell joins.
+    A rule that refuses fits the whole command, without the space around it. A word in
+    a text is no command, such as one in the message of a commit. A command is allowed
+    when a rule fits each of the parts that the shell joins.
     """
     bare = command.strip(" \t\r\n")
-    for pattern in check.refuse:
-        # Here a dot also fits the end of a line. A second line is no way out.
-        if re.fullmatch(pattern, bare, re.DOTALL):
-            return Verdict("rules", "refuse", f"A rule refuses it: {pattern}")
+    if _refusing(check, bare) and (
+        pattern := _refusing(check, without_texts(bare).strip(" \t\r\n"))
+    ):
+        return Verdict("rules", "refuse", f"A rule refuses it: {pattern}")
     rules = []
     for part in _parts(bare):
         rule = next((rule for rule in check.allow if re.fullmatch(rule, part)), None)
@@ -238,6 +240,15 @@ def by_rules(check: Check, command: str) -> Verdict | None:
         named = " and ".join(dict.fromkeys(rules))
         return Verdict("rules", "allow", f"Rules allow each part of it: {named}")
     return Verdict("rules", "allow", f"A rule allows it: {rules[0]}") if rules else None
+
+
+def _refusing(check: Check, command: str) -> str | None:
+    """Return the first rule that refuses a command.
+
+    Here a dot also fits the end of a line. A second line is no way out.
+    """
+    fitting = (one for one in check.refuse if re.fullmatch(one, command, re.DOTALL))
+    return next(fitting, None)
 
 
 def _parts(command: str) -> list[str]:
