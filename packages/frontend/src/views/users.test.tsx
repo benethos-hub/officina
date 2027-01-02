@@ -296,6 +296,18 @@ test("a user is removed with the own password, and the page leads back to the li
   expect(window.location.hash).toBe("#/users");
 });
 
+test("a person who leaves before a user is removed stays where they went", async () => {
+  await open("#/users/u2");
+  await press("Remove");
+  const during = () => {
+    window.location.hash = "#/working";
+  };
+  server.answers.set("/api/users/u2", { status: 204, during });
+  await prove("Remove Kim");
+  expect(server.sent).toHaveLength(1);
+  expect(window.location.hash).toBe("#/working");
+});
+
 test("the projects of a user who is removed go to somebody who is picked", async () => {
   give([anAccount("u1", "Robin"), anAccount("u2", "Kim", { projects: 2 })]);
   const active = [

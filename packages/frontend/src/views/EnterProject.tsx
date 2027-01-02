@@ -9,6 +9,7 @@ import { Area, Check, Form, Input } from "../blocks/Form";
 import { enterProject, MAX_INSTRUCTIONS } from "../live/projects";
 import { useSettings } from "../live/settings";
 import { projectAddress } from "./address";
+import { fromHere } from "./fromHere";
 import {
   NO_REPOSITORY,
   NotStored,
@@ -82,6 +83,7 @@ export function EnterProject() {
   const { sending, failed, send } = useSending();
 
   function enter() {
+    const go = fromHere();
     void send(async () => {
       const project = projectOf({ ...fields, lasting_branches: lasting }, repository);
       const values = begin === null ? null : valuesOf(typed ?? typedOf(begin), begin);
@@ -89,7 +91,7 @@ export function EnterProject() {
         values === null ? project : withValues(project, values),
       );
       const why = await keepCredential(entered.id, credentialOf(repository));
-      if (why === null) window.location.hash = projectAddress(entered.id);
+      if (why === null) go(projectAddress(entered.id));
       else setNotStored({ id: entered.id, why });
     });
   }
