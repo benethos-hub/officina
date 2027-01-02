@@ -491,6 +491,9 @@ joins two decisions.
 - The licence of Officina is the MIT License. It names the author as the
   holder of the copyright. Every Python package carries the text and
   names the licence in its description. (2026-12-31)
+- The image of the worker holds Git, as a package of its distribution.
+  Git stands under the GPL-2.0, and the worker calls it as a program.
+  (2027-01-02)
 - The repository lies on GitHub since 2026-12-31, and is no longer local
   alone. A push happens on the word of the user alone. A release to
   PyPI is not set up by that. (2026-12-31)
