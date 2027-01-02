@@ -100,9 +100,13 @@ test("a chat shows each text with its answer, the newest at the end", async () =
   expect(second.getByRole("link", { name: "Run 2" }).getAttribute("href")).toBe("#/runs/c1-2");
 });
 
+// Both texts are long enough to be formatted beside the page. The stand-in for its worker
+// does that on the thread of the test, and a deep text takes long. So each one is only as
+// deep as it has to be. At 3,000 signs of quotation the library for Markdown fails. At 101
+// lists it gives a tree that is one level deeper than the page takes.
 test.each([
-  ["quotations", ">".repeat(6000) + " x"],
-  ["lists", "- ".repeat(1200) + "x"],
+  ["quotations", ">".repeat(3000) + " x"],
+  ["lists", "- ".repeat(101) + "word ".repeat(400) + "end"],
 ])("an answer with too many %s in one another leaves the page", async (_, answer) => {
   const said = vi.spyOn(console, "error").mockImplementation(() => undefined);
   give([aText(1, { answer })]);

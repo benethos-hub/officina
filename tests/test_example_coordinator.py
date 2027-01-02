@@ -66,7 +66,7 @@ def test_a_source_that_a_person_named_is_entered_without_asking(
     # The rule for the settings does not take it back.
     settings = _rule(coordinator, "Change a link or the instructions")
     assert (
-        "A new link to a source that the person named is the one exception." in settings
+        "A new link to a source that the owner named is the one exception." in settings
     )
 
 

@@ -81,7 +81,8 @@ def _refuse_wrong(
         raise NotDoneError(f"The link {asked.name} has this address already.")
     if not person.saw(asked.address):
         raise NotDoneError(
-            f"{person.who} has not seen this address. Ask with ask_above and name it."
+            f"{person.who} has not seen this address{person.where}. Ask with ask_above"
+            " and name it."
         )
     if before is not None:
         _refuse_unnamed(person, asked.name)
