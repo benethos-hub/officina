@@ -1536,9 +1536,11 @@ sends a token of a user.
 - The value of a token begins with `ofct_` and holds 32 random bytes. The answer that makes
   it shows it once. The database holds its SHA-256. That is enough for a value that nobody
   can guess, and so it is for a session.
-- A token does not reach the users, the record of the sign-ins, who has access to a project
-  or a chat, or what lies below `/api/me`. Only `GET /api/me` is open to it. It reads the
-  settings for all projects and does not change them.
+- A token does not reach the users, the record of the sign-ins, the list of those with
+  access to a project or a chat, or what lies below `/api/me`. Only `GET /api/me` is open
+  to it. It reads the settings for all projects and does not change them.
+- What was changed about the access to a project stands in the changes of the project. A
+  token reads them as its user does.
 - A wrong token gets 401. After ten of them from one address within 15 minutes a wrong one
   gets 429 for 15 minutes, and a right one passes all the same. They are counted apart from
   the wrong passwords. So a program with an old token locks out nobody on its machine.
