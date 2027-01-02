@@ -1,11 +1,12 @@
 # The image of the server
 
-The server of Officina in a container. The image holds the server, what it needs and the
-folder [`config`](../../../config/README.md) with the agent types, workflows, checks and
-skills. It holds no source and no tool of the build, and it runs as the user 10001.
+The server of Officina in a container. The image holds the server, what it needs, the
+built pages of the [web interface](../../../packages/frontend/README.md) and the folder
+[`config`](../../../config/README.md) with the agent types, workflows, checks and skills.
+It holds no source and no tool of the build, and it runs as the user 10001.
 
-The pages of the web interface are not in it. The server answers the requests of its API
-alone.
+One container serves both. The page opens at the address of the server, and the API lies
+below `/api` there.
 
 Docker is required. Build the image from the root of the repository:
 
@@ -13,8 +14,12 @@ Docker is required. Build the image from the root of the repository:
 sh containers/images/server/build.sh
 ```
 
-The build reaches the registries of the two base images and the package index of Python.
-Both base images are pinned by their digest, and the packages are those of the lock file.
+The build reaches the registries of the three base images, the package index of Python and
+the registry of npm. Each base image is pinned by its digest, and the packages are those of
+the lock files `uv.lock` and `packages/frontend/package-lock.json`.
+
+One stage builds the pages with Node. No package runs a script of its own while it is
+installed there. The image takes the built files from that stage and nothing else.
 
 ## Settings
 
@@ -38,6 +43,10 @@ says what an address for other machines needs. It also names the other settings.
 Inside a container `127.0.0.1` is the container itself. So name the database and NATS by
 an address that the container reaches, such as a name in a network of Docker.
 
+The image sets `OFFICINA_SERVER_PAGES_FOLDER` itself. With an empty value for it the server
+answers its API alone. The README of the server says
+[what it hands out](../../../packages/server/README.md#the-pages-of-the-web-interface).
+
 Put the variables into a file that Git does not keep, such as `server.env`. Docker takes
 each line as it stands, so a value stands without quotes.
 
@@ -53,6 +62,16 @@ docker run --rm --env-file server.env benethos-officina-server users create-admi
 ```
 
 Add `--network <name>` when the database and NATS are in a network of Docker.
+
+The page then opens at the public address, here <http://127.0.0.1:8400>. The last of the
+three lines prints a password that holds for one sign-in. The page opens under the name
+`localhost` with the same port too. A browser takes a passkey there, and none under an
+address in numbers.
+
+`OFFICINA_SERVER_PORT` changes the port inside the container. The name of the cookie holds
+that port, since a browser does not keep the cookies of two ports apart. So when two
+servers run on one machine, give each a port of its own inside and publish it under the
+same number. Otherwise a sign-in at one of them ends the session at the other.
 
 Docker asks `GET /api/session` to see whether the server is well. This request needs no
 sign-in and reads the database.

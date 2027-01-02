@@ -31,6 +31,7 @@ from benethos_officina_server.web.members import add_member_routes
 from benethos_officina_server.web.notes import add_note_routes
 from benethos_officina_server.web.own_user import add_own_user_routes
 from benethos_officina_server.web.owners import add_owner_routes
+from benethos_officina_server.web.pages import BuiltPages, Pages
 from benethos_officina_server.web.parts import PartsOfWeb
 from benethos_officina_server.web.points import add_point_routes
 from benethos_officina_server.web.projects import add_archive_routes, add_project_routes
@@ -59,11 +60,13 @@ def create_app(
     *,
     host: str = "127.0.0.1",
     public_address: str | None = None,
+    pages: Pages | None = None,
 ) -> FastAPI:
     """Build the application.
 
     ``host`` is the address it listens on, and ``public_address`` the one of its page
-    when a proxy stands in front of it.
+    when a proxy stands in front of it. ``pages`` are the files of the web interface.
+    Without them it answers the API alone.
     """
     app = FastAPI(
         title="Officina server",
@@ -73,7 +76,7 @@ def create_app(
         docs_url=None,
         redoc_url=None,
     )
-    _add_layers(app, parts, host, public_address)
+    _add_layers(app, parts, host, public_address, pages)
 
     @app.exception_handler(RequestValidationError)
     async def refuse(_: Request, error: Exception) -> JSONResponse:
@@ -135,13 +138,19 @@ def create_app(
 
 
 def _add_layers(
-    app: FastAPI, parts: PartsOfWeb, host: str, public_address: str | None
+    app: FastAPI,
+    parts: PartsOfWeb,
+    host: str,
+    public_address: str | None,
+    pages: Pages | None,
 ) -> None:
     """Add what stands in front of every route. The last one comes first."""
     # A stranger gets the answer of ``WhoAsks`` or ``WhoMay``, whatever was sent.
     app.add_middleware(RequestBodyLimitMiddleware, max_body_size=MOST_IN_A_REQUEST)
     app.add_middleware(WhoMay, router=app.router, places=parts.places)
     app.add_middleware(WhoAsks, sign_in=parts.sign_in)
+    if pages is not None:
+        app.add_middleware(BuiltPages, pages=pages)
     app.add_middleware(OwnNames, host=host, public_address=public_address)
     app.add_middleware(OwnHeaders)
 

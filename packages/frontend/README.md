@@ -18,6 +18,13 @@ The second command serves the interface for development. It passes requests
 under `/api` on to the server, which it expects on port 8400 of the same
 machine.
 
+`npm run build` writes the built pages into the folder `dist`. The server can hand them
+out at its own address, as its README
+[describes](../server/README.md#the-pages-of-the-web-interface). Its image does so. It
+sends a policy along, and the server for development does not. Under that policy a browser
+runs no script and no style that stands in `index.html` itself, and it loads nothing from
+another address. So try a change that touches one of these with the built pages too.
+
 `src/api/schema.ts` holds the types of the API. It is generated from the
 description of the API in `packages/server/openapi.json`. After a change of
 that file `npm run types` writes it anew.

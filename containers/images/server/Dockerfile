@@ -19,16 +19,34 @@ WORKDIR /src
 
 # The lock file is read for the whole workspace, so every package of it is needed.
 COPY pyproject.toml uv.lock ./
-COPY packages packages
+COPY packages/client packages/client
+COPY packages/common packages/common
+COPY packages/server packages/server
+COPY packages/worker packages/worker
 RUN uv sync --frozen --no-dev --no-editable --no-cache \
         --package benethos-officina-server
 
-# What runs. No source, no uv and no tool of the build.
+# The pages of the web interface, with the packages that their lock file names.
+FROM node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e AS pages
+
+WORKDIR /src/packages/frontend
+
+COPY packages/frontend/package.json packages/frontend/package-lock.json ./
+# No package runs a script of its own here.
+RUN npm ci --ignore-scripts --no-audit --no-fund
+# The icon lies with the pictures of the repository.
+COPY assets/brand/icon.svg /src/assets/brand/
+COPY packages/frontend ./
+RUN npm run build
+
+# What runs. No source, no uv, no Node and no tool of a build.
 FROM python:3.15.3-slim-trixie@sha256:0f67aa500f18586fe4e9bb124c4431661e28e5254fddab76027fc8b8fc751b8a
 
 RUN useradd --uid 10001 --create-home officina
 
 COPY --from=build /opt/venv /opt/venv
+# The built pages alone. The server hands them out at its own address.
+COPY --from=pages /src/packages/frontend/dist /app/pages
 # The agent types, workflows, checks and skills. A mount can take their place.
 COPY config /app/config
 
@@ -37,6 +55,7 @@ COPY config /app/config
 ENV PATH=/opt/venv/bin:$PATH \
     PYTHONUNBUFFERED=1 \
     OFFICINA_SERVER_CONFIG_FOLDER=/app/config \
+    OFFICINA_SERVER_PAGES_FOLDER=/app/pages \
     OFFICINA_SERVER_HOST=0.0.0.0
 
 WORKDIR /app

@@ -113,6 +113,7 @@ from benethos_officina_server.domain.users.entrance import Entrance
 from benethos_officina_server.domain.users.sessions import SessionLimits
 from benethos_officina_server.domain.workers import Workers
 from benethos_officina_server.web.app import create_app
+from benethos_officina_server.web.pages import Pages
 from benethos_officina_server.web.parts import PartsOfWeb
 from benethos_officina_server.web.who_asks import SignIn
 from benethos_officina_worker.connection.opening import WorkerConnection
@@ -868,6 +869,7 @@ def app(
     system_of_api: System,
     sign_in: SignIn,
     public_address: str | None,
+    built_pages: Pages | None,
     packs: RepositoryPacks,
 ) -> FastAPI:
     """The server of a test, without NATS."""
@@ -907,6 +909,7 @@ def app(
             sign_in=sign_in,
         ),
         public_address=public_address,
+        pages=built_pages,
     )
 
 
@@ -979,6 +982,12 @@ def signed_in(
 @pytest.fixture
 def public_address() -> str | None:
     """The address behind a proxy. A test that needs one says so in its place."""
+    return None
+
+
+@pytest.fixture
+def built_pages() -> Pages | None:
+    """The pages that the server hands out. A test that needs some names them."""
     return None
 
 

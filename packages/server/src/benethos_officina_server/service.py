@@ -74,6 +74,7 @@ from benethos_officina_server.intake.requests import answer_requests
 from benethos_officina_server.intake.signs import take_signs, take_worker_signs
 from benethos_officina_server.shared.settings import Settings
 from benethos_officina_server.web.app import create_app
+from benethos_officina_server.web.pages import Pages, read_pages
 from benethos_officina_server.web.parts import PartsOfWeb
 from benethos_officina_server.web.who_asks import SignIn
 
@@ -112,10 +113,12 @@ async def serve(settings: Settings, stop: asyncio.Event | None = None) -> None:
             _log.warning("The type %s names the unknown skill %s.", kind.name, name)
     file = settings.credentials_key_file
     seal = None if file is None else read_seal(file)
+    built = settings.pages_folder
+    pages = None if built is None else read_pages(built)
     database = Database(settings.database_url.get_secret_value())
     try:
         await database.look_at_tables()
-        await _serve(settings, database, catalog, seal, stop or asyncio.Event())
+        await _serve(settings, database, catalog, seal, pages, stop or asyncio.Event())
     finally:
         await database.close()
 
@@ -125,6 +128,7 @@ async def _serve(
     database: Database,
     catalog: Catalog,
     seal: Seal | None,
+    pages: Pages | None,
     stop: asyncio.Event,
 ) -> None:
     reader = StoredRuns(database)
@@ -173,7 +177,10 @@ async def _serve(
             settings, database, catalog, of_web, tasks=tasks, summaries=summaries
         )
         app = create_app(
-            of_web, host=settings.host, public_address=settings.public_address
+            of_web,
+            host=settings.host,
+            public_address=settings.public_address,
+            pages=pages,
         )
         web = _WebServer(
             uvicorn.Config(

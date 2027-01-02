@@ -10,6 +10,7 @@ import subprocess
 import sys
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -136,6 +137,36 @@ async def test_no_setting_lets_somebody_in_who_is_not_signed_in(
             assert stands == (200, "nobody")
             # The page asks for it. Without a user it names the command for the first.
             assert "users_exist" in answer.json()
+        stop.set()
+
+
+async def test_the_pages_open_at_the_address_of_the_server(
+    variables: dict[str, str],
+    nats_client: Client,
+    headers: dict[str, str],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    (tmp_path / "dist" / "assets").mkdir(parents=True)
+    (tmp_path / "dist" / "index.html").write_text("The page.")
+    (tmp_path / "secret.txt").write_text("None of the pages.")
+    monkeypatch.setenv(f"{PREFIX}PAGES_FOLDER", str(tmp_path / "dist"))
+    port = variables["PORT"]
+    stop = asyncio.Event()
+    async with asyncio.timeout(30), asyncio.TaskGroup() as tasks:
+        tasks.create_task(serve(Settings(), stop))
+        async with _api(port, headers) as api:
+            assert (await api.get("/")).text == "The page."
+            assert (await api.head("/")).headers["content-length"] == "9"
+            assert (await api.get("/api/runs")).json() == []
+            # No browser sends such a path. So nothing puts it right on the way.
+            reader, writer = await asyncio.open_connection("127.0.0.1", int(port))
+            asked = f"GET /../secret.txt HTTP/1.1\r\nHost: 127.0.0.1:{port}\r\n"
+            writer.write(f"{asked}Connection: close\r\n\r\n".encode())
+            answer = (await reader.read()).decode()
+            writer.close()
+            assert answer.startswith("HTTP/1.1 404")
+            assert answer.endswith("There is no page at this address.")
         stop.set()
 
 
@@ -446,6 +477,7 @@ def test_a_missing_variable_is_named(
         ("serve", "NATS_PASSWORD", uuid4().hex, "cannot connect to NATS"),
         ("serve", "CONFIG_FOLDER", "no-such-folder", "There is no folder"),
         ("serve", "CREDENTIALS_KEY_FILE", "no-such-file", "key file no-such-file"),
+        ("serve", "PAGES_FOLDER", "no-such-folder", "holds no built pages"),
         ("migrate", "DATABASE_URL", "nonsense", "address of the database is not"),
         (
             "migrate",
@@ -461,6 +493,7 @@ def test_a_missing_variable_is_named(
         "nats-password",
         "config-folder",
         "key-file",
+        "pages-folder",
         "address",
         "database",
     ],
