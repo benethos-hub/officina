@@ -11,6 +11,7 @@ the two:
   ``Right.OPERATE``, for a query whose rows the server then acts on for the user.
 
 What belongs to a project passes both. ``project_access.py`` says who has access to it.
+What the owner alone decides on is asked there with ``in_owned``, also for a chat.
 ``threads`` has to be in the query.
 """
 

@@ -44,6 +44,23 @@ OF_A_CHAT: dict[str, Any] = {
 WENT_ALONG = "DELETE /api/files/{file_id}"
 
 
+async def store_command(database: Database, agent_id: UUID) -> None:
+    """Store a command on which a person decides. Its call has the id ``run``."""
+    async with database.transaction() as data:
+        await data.calls.add(
+            StoredCall(
+                agent_id=agent_id,
+                step=1,
+                call_id="run",
+                child_id=None,
+                outcome=None,
+                result=None,
+                command="make",
+                reason="Not sure.",
+            )
+        )
+
+
 async def chat_that_waits(
     page: AsyncClient, work: Any, database: Database
 ) -> dict[str, Any]:
@@ -59,19 +76,7 @@ async def chat_that_waits(
     assert begun.status_code == 201, begun.text
     (run,) = begun.json()["runs"]
     family = await work(UUID(run["id"]))
-    async with database.transaction() as data:
-        await data.calls.add(
-            StoredCall(
-                agent_id=family.root,
-                step=1,
-                call_id="run",
-                child_id=None,
-                outcome=None,
-                result=None,
-                command="make",
-                reason="Not sure.",
-            )
-        )
+    await store_command(database, family.root)
     await family.ask(family.root)
     await family.wait("ask", "run")
     chat_id = begun.json()["id"]

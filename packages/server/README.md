@@ -93,9 +93,10 @@ table. `project_members` holds the accesses to the projects, one row for each pr
 user, and `chat_members` those to the chats. An owner needs no row there and can have one.
 The rows of a user go when the user is removed.
 
-`data/storage/chat_access.py` says the same two things of the chats: which ones a user
+`data/storage/chat_access.py` says the first two things of the chats: which ones a user
 reads, and in which the user writes. The search, the runs and the skills ask for the
 first. What waits for a person and the request that ends every pause ask for the second.
+The third one, for what is the user's own, holds for a project and a chat alike.
 [Who has access to a chat](#who-has-access-to-a-chat) says who has which.
 
 Two modules stand above the layers: `command` holds the command, and `service`
@@ -1122,7 +1123,8 @@ access. `projects_are_private` says nothing about a chat.
 
 - An access is to read the chat, or to write in it. Who writes can read too, enters the
   next text, stops a run and ends a pause of the agent. That counts for the runs of the
-  other users as well. The owner alone renames the chat, moves it and shares it.
+  other users as well. The owner alone decides on a command, renames the chat, moves it
+  and shares it.
 - A chat says in `access` what the one who asks has there: `owner`, `write` or `read`.
 - The agent does not tell the texts of two users apart yet. A run names in
   `entered_by_user` who wrote its text, and no agent learns that.
