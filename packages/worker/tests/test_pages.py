@@ -218,6 +218,17 @@ async def test_a_page_below_a_link_sends_on_below_it_alone(
         assert len(web.asked) == 1
 
 
+async def test_a_page_below_a_link_can_send_on_to_the_encrypted_one(web: Web) -> None:
+    web.answer = lambda request: (
+        _html("<p>Here.")
+        if request.url.scheme == "https"
+        else _on_to(f"https://pages.example{request.url.path}")
+    )
+    link = "http://pages.example/guide/"
+    page = await fetch(f"{link}a", below=link)
+    assert (page.address, page.lines) == ("https://pages.example/guide/a", ["Here."])
+
+
 @pytest.mark.parametrize("kind", ["text/html", "text/plain"])
 async def test_a_page_says_where_its_links_lead(kind: str, web: Web) -> None:
     """They count from the address at which the page was found."""

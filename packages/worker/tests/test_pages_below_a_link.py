@@ -182,6 +182,33 @@ def test_what_lies_below_a_link(address: str, path: str | None) -> None:
     assert path_below(address, GUIDE) == path
 
 
+@pytest.mark.parametrize(
+    ("link", "address", "path"),
+    [
+        ("http://docs.example.org/guide", f"{BELOW}/a", "a"),
+        ("http://docs.example.org:80/guide", f"{BELOW}/a", "a"),
+        ("http://docs.example.org/guide", "http://docs.example.org/guide/a", "a"),
+        # The same rules hold there.
+        ("http://docs.example.org/guide", "https://docs.example.org/prices", None),
+        ("http://docs.example.org/guide", "https://other.example/guide/a", None),
+        ("http://docs.example.org/guide", f"{BELOW}/%2e%2e/prices", None),
+        ("http://docs.example.org/guide", "https://a@docs.example.org/guide/a", None),
+        # Another port is another service, and nothing leads back to http.
+        (
+            "http://docs.example.org/guide",
+            "https://docs.example.org:8443/guide/a",
+            None,
+        ),
+        ("http://docs.example.org:8080/guide", f"{BELOW}/a", None),
+        (BELOW, "http://docs.example.org/guide/a", None),
+    ],
+)
+def test_a_link_with_http_has_the_encrypted_pages_below_it(
+    link: str, address: str, path: str | None
+) -> None:
+    assert path_below(address, link) == path
+
+
 def test_everything_of_a_host_lies_below_its_first_page() -> None:
     for link in ("https://docs.example.org", "https://docs.example.org/"):
         assert path_below("https://docs.example.org/a/b", link) == "a/b"

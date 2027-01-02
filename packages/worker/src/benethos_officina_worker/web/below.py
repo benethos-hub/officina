@@ -21,6 +21,8 @@ _LONGEST_WORDS = 200
 # What stays as it is in an address. Everything else is written as its bytes.
 _KEPT = "/%:@!$&'()+*,;=~?"
 _PORTS = {"http": 80, "https": 443}
+# The scheme, the host, the port, and whether the address names a user.
+_Place = tuple[str, str | None, int | None, bool]
 
 
 @dataclass(frozen=True)
@@ -54,13 +56,17 @@ def path_below(address: str, link: str) -> str | None:
     """Return what stands in an address behind that of a link, or ``None``.
 
     It is below when the scheme, the host and the port are the same, and its path goes
-    on from the one of the link behind a slash. What a server could read as a way out of
-    there is not below. Neither is an address with a part of the query of the link. No
-    agent is told that query.
+    on from the one of the link behind a slash. A link with http on port 80 also has
+    below it what the same host gives with https on port 443. Many servers send on to
+    that one.
+
+    What a server could read as a way out of there is not below. Neither is an address
+    with a part of the query of the link. No agent is told that query.
     """
     try:
         its, of_link = urlsplit(_address(address)), urlsplit(_address(link))
-        same = _place(its) == _place(of_link)
+        place = _place(of_link)
+        same = _place(its) in {place, _encrypted(place)}
     except ValueError:
         return None
     above = of_link.path.rstrip("/") + "/"
@@ -82,10 +88,18 @@ def _address(address: str) -> str:
     ).geturl()
 
 
-def _place(parts: SplitResult) -> tuple[str, str | None, int | None, bool]:
+def _place(parts: SplitResult) -> _Place:
     """Return the scheme, the host and the port, and whether it names a user."""
     port = parts.port or _PORTS.get(parts.scheme)
     return parts.scheme, parts.hostname, port, "@" in parts.netloc
+
+
+def _encrypted(place: _Place) -> _Place:
+    """Return the place to which a server sends on for an encrypted connection."""
+    scheme, host, port, names_user = place
+    if (scheme, port) != ("http", 80):
+        return place
+    return "https", host, 443, names_user
 
 
 def _leads_out(path: str) -> bool:

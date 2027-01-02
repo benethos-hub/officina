@@ -751,10 +751,11 @@ search fails with a reason. The log says at the start whether the worker searche
   the page for it. Links in the menu count too. `web/targets` finds them.
 - A page is below when the scheme, the host and the port are those of the link, and its
   path goes on from the path of the link behind a slash. So a link to a single page such as
-  `guide/index.html` has nothing below it. Neither has one with `http` whose server sends
-  on to `https`. An address with `..`, a backslash or a coded slash is not below. The
-  query of a link is given to no other page, and an address that holds a part of it is not
-  listed. `web/below` decides this.
+  `guide/index.html` has nothing below it. A link with `http` on port 80 also has below it
+  what the same host gives with `https` on port 443, and never the other way round. An
+  address with `..`, a backslash or a coded slash is not below. The query of a link is
+  given to no other page, and an address that holds a part of it is not listed.
+  `web/below` decides this.
 - A page below a link may lead inside a network when its link may. It sends on to
   addresses below the link alone.
 - A link leads inside a network only when a person marked it for that. The worker then
