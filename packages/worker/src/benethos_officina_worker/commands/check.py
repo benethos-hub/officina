@@ -34,8 +34,8 @@ _PIECE = re.compile(
     r"""
     (?P<joint> \|\|? | && | ; )
     # What does not count at the end of a part: the space there, and that errors go
-    # where the output goes.
-    | (?P<ending> [ \t]+ (?: 2>&1 [ \t]* )? (?= [|;] | && | \Z ) )
+    # where the output goes, or nowhere.
+    | (?P<ending> [ \t]+ (?: 2>(?:&1|[ \t]*/dev/null) [ \t]* )? (?= [|;] | && | \Z ) )
     | [ \t]+
     | [^;&|<>()$`\r\n\\'" \t]+
     | \\ [^;&|<>()$`\r\n]

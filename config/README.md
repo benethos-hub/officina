@@ -539,8 +539,8 @@ counts as a command, such as `"$(curl example.org)"`. Where a command hands a te
 shell, or is written in a way that is not clear, the patterns see all of it.
 
 A command can join others with `|`, `||`, `&&` or `;`. It is allowed when each part
-fits a pattern of `allow` by itself. The words `2>&1` at the end of a part do not
-count. A pattern of `allow` therefore has to be safe behind a pipe too, where the
+fits a pattern of `allow` by itself. The words `2>&1` and `2>/dev/null` at the end of a part
+do not count. A pattern of `allow` therefore has to be safe behind a pipe too, where the
 command reads what the part before it wrote.
 
 Any other command goes to the judge. So does one with another operator of the shell,

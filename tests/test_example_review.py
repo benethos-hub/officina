@@ -161,8 +161,9 @@ def test_the_files_that_the_skill_names_are_there(skill: Skill) -> None:
         ("git branch --list", "allow"),
         ("git branch --show-current", "allow"),
         ("git status --short; git branch -a; ls -la", "allow"),
+        ("git log --oneline | head -5; echo ---; git branch -a", "allow"),
         # The judge decides on the part that no rule knows.
-        ("git log --oneline | head -5; echo ---; git branch -a", None),
+        ("git log --oneline | head -5; printf ---; git branch -a", None),
         ("git branch receipt", "refuse"),
         ("git branch -a receipt", "refuse"),
         ("git branch -d old", "refuse"),
