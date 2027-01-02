@@ -277,6 +277,8 @@ project.
   next run of a private repository fails until somebody gives a new one.
 - The act `handed_over` names both, the one who did it and in `about_user` the one who got
   the project. Giving a project to the own user changes nothing.
+- The owner before keeps an access to read the project. Who had an access before keeps it
+  too. An access of the next owner goes, since an owner needs none.
 - A user who is switched off keeps the projects. Nothing else happens to them.
 - A user who owns a project is removed only together with a next owner for it.
   [Managing the users](#managing-the-users) says how.

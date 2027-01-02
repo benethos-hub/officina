@@ -13,12 +13,17 @@ from zipfile import ZipFile
 import pytest
 from httpx import AsyncClient, Response
 
+from benethos_officina_common.users import Access
 from benethos_officina_server.data.storage.database import Database
 from benethos_officina_server.domain.projects.owners import (
     NoNextOwnerError,
     Owners,
 )
-from benethos_officina_server.domain.rights import NotAllowedError, is_owner
+from benethos_officina_server.domain.rights import (
+    NotAllowedError,
+    UserGoneError,
+    is_owner,
+)
 from benethos_officina_server.domain.runs.live import Live
 from benethos_officina_server.domain.users.entrance import Entrance
 from given_browsers import PASSWORD, another_browser, first_sign_in
@@ -135,9 +140,11 @@ async def test_a_project_goes_to_another_user_without_its_credential(
     assert (await cy.gives(path, bo)).json()["owner"] == bo.user
 
 
+@pytest.mark.projects("open")
 async def test_nobody_but_the_owner_hands_a_project_over(
     ada: Person, bo: Person, cy: Person
 ) -> None:
+    """Everybody has the other rights of the owner while every project is open."""
     path = await bo.enters("cars", remote=REMOTE)
     await bo.ask(f"PUT {path}/credential", {"secret": "made-up-one", "user": "git"})
     before = await bo.read(path)
@@ -305,6 +312,63 @@ async def test_the_archive_of_a_project_tells_who_gave_it_to_whom(
     assert settings["owner"] == cy.user
 
 
+async def _accesses_to(database: Database, path: str) -> dict[str, Access]:
+    """Return who has an access to a project, by the name."""
+    async with database.transaction() as data:
+        found = await data.project_members.of(UUID(path.rpartition("/")[2]))
+    return {one.name: one.access for one in found}
+
+
+async def test_who_had_a_project_can_read_it_after_handing_it_over(
+    ada: Person, bo: Person, cy: Person, database: Database, give_access: Any
+) -> None:
+    path = await bo.enters("cars")
+    project = UUID(path.rpartition("/")[2])
+    await give_access(project, ada.id, Access.WRITE)
+    await give_access(project, cy.id, Access.WRITE)
+    assert (await bo.gives(path, cy)).is_success
+    # An owner needs no access. The others keep theirs.
+    assert await _accesses_to(database, path) == {
+        "Ada": Access.WRITE,
+        "Bo": Access.READ,
+    }
+    assert (await cy.gives(path, bo)).is_success
+    assert await _accesses_to(database, path) == {
+        "Ada": Access.WRITE,
+        "Cy": Access.READ,
+    }
+    # Who hands a project to the own user gets no access to it beside that.
+    assert (await bo.gives(path, bo)).is_success
+    assert "Bo" not in await _accesses_to(database, path)
+
+
+async def test_the_projects_of_a_removed_user_keep_the_accesses_of_others(
+    ada: Person, bo: Person, cy: Person, database: Database, give_access: Any
+) -> None:
+    path = await bo.enters("cars")
+    for one in (ada, cy):
+        await give_access(UUID(path.rpartition("/")[2]), one.id, Access.READ)
+    assert (await ada.ask(*_remove(bo, cy))).status_code == 204
+    assert await _accesses_to(database, path) == {"Ada": Access.READ}
+
+
+async def test_somebody_who_goes_at_that_moment_hands_nothing_over(
+    bo: Person, cy: Person, owners: Owners, database: Database
+) -> None:
+    path = await bo.enters("cars")
+    project = UUID(path.rpartition("/")[2])
+    async with asyncio.timeout(10):
+        async with database.transaction() as data:
+            await data.users.lock_one(bo.id)
+            giving = asyncio.create_task(owners.hand_over(project, cy.id, by=bo.id))
+            done, _ = await asyncio.wait([giving], timeout=0.3)
+            assert not done
+            await data.users.switch(bo.id, active=False)
+        with pytest.raises(UserGoneError):
+            await giving
+    assert await _accesses_to(database, path) == {}
+
+
 async def test_the_right_is_looked_at_in_the_domain_too(
     bo: Person, cy: Person, owners: Owners
 ) -> None:
@@ -333,6 +397,7 @@ async def test_the_projects_of_a_removed_user_go_to_one_other(
     await bo.ask(f"PUT {cars}/credential", {"secret": "made-up-one", "user": "git"})
     fees = await bo.enters("fees")
     assert (await bo.ask(f"POST {fees}/archive")).is_success
+    # Somebody else owns this one, also while every project is open.
     other = await ada.enters("yard")
     # The next owner has one of that name.
     await cy.enters("cars")

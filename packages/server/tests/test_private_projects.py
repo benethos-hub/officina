@@ -202,6 +202,30 @@ async def test_a_project_says_what_the_one_who_asks_has_there(
     assert (alone["access"], alone["shared"]) == ("owner", False)
 
 
+async def test_who_hands_a_project_over_can_only_read_it_then(
+    people: dict[str, AsyncClient], project: dict[str, Any], somebody: Any
+) -> None:
+    cy = await somebody("Cy")
+    path = f"/api/projects/{project['project_id']}"
+    before = people["owner"]
+    given = await before.put(f"{path}/owner", json={"user_id": str(cy.id)})
+    assert given.status_code == 200, given.text
+    told = given.json()
+    assert (told["owner"]["name"], told["access"], told["shared"]) == (
+        "Cy",
+        "read",
+        True,
+    )
+    assert (await before.get(path)).json() == told
+    for act in ("PATCH /api/projects/{project_id}", "POST /api/runs/{run_id}/stop"):
+        assert (await _ask(before, act, project)).status_code == 403
+    # It is the next owner who has every right now.
+    assert (await cy.api.get(path)).json()["access"] == "owner"
+    assert (await cy.api.patch(path, json={"description": "Cars."})).is_success
+    for who, status in (("reader", 200), ("writer", 200), ("administrator", 404)):
+        assert (await people[who].get(path)).status_code == status
+
+
 @pytest.mark.projects("open")
 async def test_while_projects_are_open_everybody_counts_as_the_owner(
     people: dict[str, AsyncClient], project: dict[str, Any]

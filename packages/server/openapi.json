@@ -2210,7 +2210,7 @@
     "/api/projects/{project_id}/owner": {
       "put": {
         "summary": "Hand Project Over",
-        "description": "Give the own project to another user. The credential for its remote goes.\n\nA program with a token does not do this.",
+        "description": "Give the own project to another user. The credential for its remote goes.\n\nThe owner before can still read it. A program with a token does not do this.",
         "operationId": "hand_project_over_api_projects__project_id__owner_put",
         "parameters": [
           {

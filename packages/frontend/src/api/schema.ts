@@ -893,7 +893,7 @@ export interface paths {
          * Hand Project Over
          * @description Give the own project to another user. The credential for its remote goes.
          *
-         *     A program with a token does not do this.
+         *     The owner before can still read it. A program with a token does not do this.
          */
         put: operations["hand_project_over_api_projects__project_id__owner_put"];
         post?: never;
