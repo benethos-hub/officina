@@ -301,10 +301,21 @@ joins two decisions.
   projects of the removed one. (2027-01-01)
 - Every user sees the names of all active users. (2027-01-01)
 - A project is private until its owner shares it. For now the owner
-  shares it with single users, named one by one. (2027-01-01)
+  shares it with single users, named one by one, for reading or for
+  writing. (2027-01-01)
 - A user with reading access sees all of a project. The download of
   the project for such a user holds its memory, its histories and the
   files of its repository. (2027-01-01)
+- A user with writing access to a project operates its agents, inside
+  the settings of the project. Such a user changes no setting of it.
+  This stays so for now. (2027-01-01)
+- For now a user with writing access does not decide on a command
+  that the check stopped, and removes no file from the results.
+  (2027-01-01)
+- A user with writing access does not delete a project for good.
+  (2027-01-01)
+- Who hands a project over keeps writing access to it. The new owner
+  can end that access. (2027-01-01)
 - An administrator sees no project of another user without an access
   to it. (2027-01-01)
 - Two users can give their projects the same name. (2027-01-01)
