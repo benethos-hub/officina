@@ -308,8 +308,15 @@ joins two decisions.
 - An administrator sees no project of another user without an access
   to it. (2027-01-01)
 - Two users can give their projects the same name. (2027-01-01)
-- A user sees the own chats alone. An administrator sees no chats of
-  other users either. (2026-12-31 and 2027-01-01)
+- A user sees the own chats and those shared with that user. An
+  administrator sees no chat of another user without an access to it.
+  (2026-12-31 and 2027-01-01)
+- The owner of a chat shares it with single users, for reading or for
+  writing. Only a user with writing access writes in a shared chat.
+  (2027-01-01)
+- A chat has one owner, the user who began it. It is not handed over
+  for now. The chats of a removed user are shown to nobody any more,
+  the shared ones too. (2027-01-01)
 - For now a person attaches files to a text in the console and in a
   thread as well, as in a chat. In a project such a file becomes an
   attachment of the project. (2026-12-31)
