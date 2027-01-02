@@ -126,7 +126,7 @@ with_both() { grep -aE '://[^@]*[0-9]' | grep -aE '://[^@]*[A-Za-z]'; }
 # A name that ends in TOKEN, SECRET, PASSWORD or _KEY, maybe with more
 # parts such as _ENV or with a number, then = or :, maybe a quote, then the value.
 # _KEYWORD is no such name. A value that starts with / is a path.
-credential="$credential|(TOKEN|SECRET|PASSWORD|_KEY)(_?[0-9]+|_[A-Z0-9]+)*[[:space:]]*[:=][[:space:]]*[\"']?[A-Za-z0-9+_-][A-Za-z0-9+/_.-]{11,}"
+by_name="(TOKEN|SECRET|PASSWORD|_KEY)(_?[0-9]+|_[A-Z0-9]+)*[[:space:]]*[:=][[:space:]]*[\"']?[A-Za-z0-9+_-][A-Za-z0-9+/_.-]{11,}"
 # The same in any case, as JSON and YAML write it: a name that ends in
 # token, secret, password or _key, then = or :, then a quoted value, or a
 # bare one that ends the line or a word. A bare value with a dot or a
@@ -209,7 +209,18 @@ drive='(^|[^A-Za-z0-9_.\\])[A-Za-z]:[\\/]+[A-Za-z0-9_]+( Files)?'
 # and paragraphs, the word joiner and its kin, the byte order mark. A
 # source writes its escape. A line that must hold one ends with
 # "pragma: allowlist unseen".
-unseen=$(printf '\302\255|\330\234|\342\200[\213-\217\250-\256]|\342\201[\240-\251]|\357\273\277')
+unseen=$(printf '\302\255|\330\234|\342\200[\213-\217\250-\256]|\342\201[\240-\257]|\357\273\277')
+# The controls but the tab and the two ends of a line, in both of their
+# blocks, and what joins the letters around it.
+unseen="$unseen|$(printf '[\001-\010\013\014\016-\037\177]|\302[\200-\237]|\315\217')"
+# The fillers of Korean, and the marks of Mongolian that choose a form.
+unseen="$unseen|$(printf '\341\205[\237\240]|\343\205\244|\357\276\240|\341\240[\213-\217]')"
+# The marks that choose the form of any character. The last one of them,
+# U+FE0F, passes, since an emoji is written with it. Then the anchors of a
+# note between the lines.
+unseen="$unseen|$(printf '\357\270[\200-\216]|\357\277[\271-\273]')"
+# The tags, which repeat ASCII, and the rest of the marks for a form.
+unseen="$unseen|$(printf '\363\240([\200\201\204-\206][\200-\277]|\207[\200-\257])')"
 
 # A line that is made up for each expression, which goes through the checks
 # together with every text. A line that does not come out again shows that
@@ -220,10 +231,11 @@ unseen=$(printf '\302\255|\330\234|\342\200[\213-\217\250-\256]|\342\201[\240-\2
 # nothing: everyone can read them here, and they are no credential, address
 # or path of anyone.
 made_up='Q7made0up'
-exact="$credential|$address_with_token|$wide_env|$address|$place|$drive"
+exact="$credential|$by_name|$address_with_token|$wide_env|$address|$place|$drive"
 for_exact="ghp_""$made_up$made_up
 https:/""/$made_up$made_up@git/
 PASSWORD1=""$made_up
+TOKEN_A: ""$made_up$made_up
 nobody@""made-up-by-the-hooks.zz
 \\\\""made-up-by-the-hooks\\nothing
 Q:""/made_up_by_the_hooks"
@@ -236,6 +248,7 @@ for_unseen=$(printf '\342\200\213')
 as_credentials="ghp_$made_up$made_up
 https://$made_up$made_up@
 PASSWORD1=$made_up
+TOKEN_A: $made_up$made_up
 TOKEN $made_up$made_up
 passwd: $made_up$made_up
 pwd: '$made_up'"
@@ -297,6 +310,10 @@ without_key_of_nothing() {
     sed -E "s/$of_nothing[_-]([Kk]ey|KEY)/\\1/g"
 }
 
+without_blanks_around() {
+    sed 's/^[[:space:]]*//; s/[[:space:]]*$//'
+}
+
 # look_closer <lines> <what they are, for the notes>
 look_closer() {
     added=$(printf '%s\n' "$1" "$for_exact" "$for_any_case" \
@@ -307,13 +324,15 @@ look_closer() {
             printf '%s\n' "$keyless" | grep -aoE "$credential"
             printf '%s\n' "$keyless" | grep -aoiE "$header" | with_digit
             printf '%s\n' "$keyless" | grep -aoE "$address_with_token" | with_both
-            printf '%s\n' "$keyless" | grep -aoiE "$named"
-            printf '%s\n' "$keyless" | grep -aoiE "$wide_named" | mixed
-            printf '%s\n' "$keyless" | grep -aoE "$wide_env" | mixed
-        } \
-            | sed 's/^[[:space:]]*//; s/[[:space:]]*$//' \
-            | grep -avE "$reference" \
-            | awk '!seen[$0]++'
+            # What only a name tells of can be a reference. What has the form of a
+            # provider, of a header or of an address is none, whatever name it has.
+            {
+                printf '%s\n' "$keyless" | grep -aoE "$by_name"
+                printf '%s\n' "$keyless" | grep -aoiE "$named"
+                printf '%s\n' "$keyless" | grep -aoiE "$wide_named" | mixed
+                printf '%s\n' "$keyless" | grep -aoE "$wide_env" | mixed
+            } | without_blanks_around | grep -avE "$reference"
+        } | without_blanks_around | awk '!seen[$0]++'
     ) || broken
     others_than "$found" "$as_credentials"
     if [ -n "$others" ]; then
@@ -384,6 +403,7 @@ added_by() {
             git "$@" --text --no-color --no-ext-diff --no-textconv -U0 -- . \
                 ':(exclude,icase)*.png' ':(exclude,icase)*.jpg' ':(exclude,icase)*.jpeg' \
                 ':(exclude,icase)*.gif' ':(exclude,icase)*.webp' ':(exclude,icase)*.ico' \
+                ':(exclude,icase)*.heic' \
                 ':(exclude,icase)*.woff' ':(exclude,icase)*.woff2' ':(exclude,icase)*.pdf' \
                 && printf '@@\n+%s\n' "$end"
         } \

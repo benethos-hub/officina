@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import random
+import struct
+import zlib
 from io import BytesIO
 from zipfile import ZIP_DEFLATED, ZIP_STORED, ZipFile, ZipInfo
 
@@ -104,6 +106,19 @@ async def test_a_name_that_no_worker_writes_is_refused(other: bytes) -> None:
     content = _zipped({"a.txt": b"1", "b.txt": b"2"}).replace(b"b.txt", other)
     with pytest.raises(UnsafePackError):
         await Stored(content).files()
+
+
+@pytest.mark.parametrize("other", ["b.txt", "../../outside", ".git/config"])
+async def test_an_entry_with_a_second_name_is_refused(other: str) -> None:
+    info = ZipInfo("a.txt")
+    # The field for a name in Unicode: its version, the sum of the first name, the name.
+    field = struct.pack("<BL", 1, zlib.crc32(b"a.txt")) + other.encode()
+    info.extra = struct.pack("<HH", 0x7075, len(field)) + field
+    target = BytesIO()
+    with ZipFile(target, "w") as made:
+        made.writestr(info, b"1")
+    with pytest.raises(UnsafePackError):
+        await Stored(target.getvalue()).files()
 
 
 async def test_a_name_with_dots_and_other_letters_is_fine() -> None:

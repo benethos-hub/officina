@@ -21,6 +21,8 @@ LoadPart = Callable[[int], Awaitable[bytes]]
 _PIECE: Final = 256_000
 # In front of each file stand its name and a field for more, with this limit together.
 _LONGEST_HEAD: Final = 30 + 2 * 65_535
+# The number of the extra field in which an entry can carry a second name.
+_SECOND_NAME: Final = 0x7075
 # What the module for archives raises when it cannot read the list of the files.
 _UNREADABLE: Final = (BadZipFile, NotImplementedError, ValueError, struct.error)
 
@@ -132,7 +134,7 @@ async def unpacking(size: int, load: LoadPart) -> Unpacking:
         except _UNREADABLE as error:
             raise UnsafePackError("no archive that can be read") from error
     parts.let_go()
-    await asyncio.to_thread(_check, [file.orig_filename for file in archive.infolist()])
+    await asyncio.to_thread(_check, archive.infolist())
     return Unpacking(parts, archive)
 
 
@@ -141,8 +143,12 @@ def is_link(file: ZipInfo) -> bool:
     return stat.S_ISLNK(file.external_attr >> 16)
 
 
-def _check(names: Sequence[str]) -> None:
-    """Refuse names that are not safe. A file below a link could land anywhere."""
+def _check(files: Sequence[ZipInfo]) -> None:
+    """Refuse names that are not safe. A file below a link could land anywhere.
+
+    An entry of the list has one name alone.
+    """
+    names = [file.orig_filename for file in files]
     known = set(names)
     if len(known) < len(names):
         raise UnsafePackError("a name stands there twice")
@@ -150,6 +156,25 @@ def _check(names: Sequence[str]) -> None:
         raise UnsafePackError("a name leads somewhere else")
     if not known.isdisjoint(_folders_of(names)):
         raise UnsafePackError("a file lies below another one")
+    if any(_has_second_name(file) for file in files):
+        raise UnsafePackError("a file has a second name")
+
+
+def _has_second_name(file: ZipInfo) -> bool:
+    """Say whether a program could give an entry another name than the checked one.
+
+    Python reads the extra field for it from 3.12 on. The program that unpacks for a
+    person can read it also where this Python does not.
+    """
+    if file.filename != file.orig_filename:
+        return True
+    at = 0
+    while at + 4 <= len(file.extra):
+        kind, length = struct.unpack_from("<HH", file.extra, at)
+        if kind == _SECOND_NAME:
+            return True
+        at += 4 + length
+    return False
 
 
 def _folders_of(names: Sequence[str]) -> set[str]:
