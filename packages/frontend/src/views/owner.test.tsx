@@ -77,6 +77,49 @@ test("the owner shares a project for reading", async () => {
   expect(sharing().getByRole("button", { name: "End the access of Kim" })).toBeTruthy();
 });
 
+test("the owner shares a project for writing and is told what that gives", async () => {
+  giveProject({ owner: ROBIN });
+  giveMembers();
+  await open();
+  fireEvent.change(sharing().getByLabelText("Access"), { target: { value: "write" } });
+  const says = sharing().getByText(/^Besides reading all of it, they set the agents to work\./);
+  expect(says.textContent).toContain("Files that they send with a text become attachments");
+  expect(says.textContent).toContain("unsure about waits for you.");
+  expect(says.textContent).toContain(
+    "The coordinator acts on their texts as on yours. Where your settings let it confirm" +
+      " a result or take a point into the memory, it does so for their texts too.",
+  );
+  // The project has no remote, so there is nothing to push to.
+  expect(says.textContent).not.toContain("Git server");
+  fireEvent.change(sharing().getByLabelText("User"), { target: { value: KIM.id } });
+  fireEvent.click(sharing().getByRole("button", { name: "Share" }));
+  await settle();
+  expect(server.sent).toEqual([
+    { method: "PUT", path: `${PATH}/members/u2`, body: { access: "write" } },
+  ]);
+});
+
+test("with a remote the owner is told that the agents of a writer can push", async () => {
+  giveProject({ owner: ROBIN, remote: "https://git.example.org/cars.git" });
+  giveMembers();
+  await open();
+  fireEvent.change(sharing().getByLabelText("Access"), { target: { value: "write" } });
+  expect(sharing().getByText(/^Besides reading all of it/).textContent).toContain(
+    "The agents that they set to work can push to the Git server of the project with its" +
+      " credential.",
+  );
+});
+
+test("who writes in a project of somebody else changes nothing on its settings", async () => {
+  giveProject({ owner: KIM, access: "write" });
+  giveMembers(ROBIN);
+  await open();
+  expect(card().getByText(/^Kim owns this project\./)).toBeTruthy();
+  expect(card().queryByRole("button")).toBeNull();
+  expect(sharing().getByText("Only the owner changes who has access.")).toBeTruthy();
+  expect(sharing().queryByRole("button")).toBeNull();
+});
+
 test("the owner hands a project over to a user who is picked", async () => {
   giveProject({ owner: ROBIN, remote: "https://git.example.org/cars.git" });
   giveMembers();
@@ -84,8 +127,9 @@ test("the owner hands a project over to a user who is picked", async () => {
   expect(card().getByText("You own this project.")).toBeTruthy();
   await press("Hand over");
   // What it means stands there before anything is sent.
-  expect(card().getByText(/^You can then read the project/).textContent).toContain(
-    "change nothing in it, until the new owner ends that access.",
+  expect(card().getByText(/^You keep writing access/).textContent).toContain(
+    "until the new owner ends it. You can then set the agents to work, and you change no" +
+      " setting.",
   );
   expect(card().getByText(/^The credential for the Git server is removed\./).textContent).toMatch(
     /If the repository is private, the next run fails until somebody enters a new one\.$/,
@@ -102,7 +146,7 @@ test("the owner hands a project over to a user who is picked", async () => {
   await press("Hand the project over");
   expect(card().getByRole("alert").textContent).toBe(detail);
   server.answers.delete(path);
-  giveProject({ owner: KIM, access: "read" });
+  giveProject({ owner: KIM, access: "write" });
   giveMembers(ROBIN);
   await press("Hand the project over");
   expect(server.sent.at(-1)).toEqual({ method: "PUT", path, body: { user_id: "u2" } });
@@ -142,6 +186,7 @@ test("the list says whose each project is, and whether an own one is shared", as
     aProjectInList("parking", { owner: ROBIN }),
     aProjectInList("boats", { owner: ROBIN, shared: true }),
     aProjectInList("trains", { owner: KIM, access: "read", shared: true }),
+    aProjectInList("garage", { owner: KIM, access: "write", shared: true }),
   ];
   server.gives.set("/api/overview/projects", aProjectList(projects));
   await open("#/overview");
@@ -150,6 +195,7 @@ test("the list says whose each project is, and whether an own one is shared", as
   expect(tiles.map((tile) => line.exec(tile.textContent)?.[0])).toEqual([
     "Private",
     "Shared",
+    "Belongs to Kim",
     "Belongs to Kim",
   ]);
 });

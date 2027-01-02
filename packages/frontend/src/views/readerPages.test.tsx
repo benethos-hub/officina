@@ -458,8 +458,10 @@ const PAGES: Page[] = [
     address: "#/projects/parking/settings",
     stays: ["Pack the repository"],
     owner: [
+      "Access",
       "Archive the project",
       "Change",
+      "Change the access of Bo",
       "End the access of Bo",
       "Hand over",
       "Remove it",
