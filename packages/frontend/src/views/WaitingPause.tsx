@@ -12,7 +12,7 @@ import { isForPerson, sayWhatHelps, sayWhy } from "./whyPaused";
 import type { ForPerson } from "./whyPaused";
 
 interface EntryProps {
-  pause: PausedForPerson;
+  pause: Pick<PausedForPerson, "agent_id" | "agent" | "pause_reason" | "since">;
   way?: Step[] | undefined;
 }
 

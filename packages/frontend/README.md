@@ -79,12 +79,13 @@ removed a file, or changed the memory. `views/persons.ts` holds the one form for
 page says "a person". A text of another user stands on the other side of a talk.
 
 A project is private until its owner shares it. The owner does that on the settings page,
-in the card of `views/SharingCard.tsx`. A tile of the overview says at an own project whether
-it is private or shared, and at another one whose it is. When an access ends, the server
-closes the live connections of that user. The page joins again and then knows no such
-project.
+in the card of `views/SharingCard.tsx`, for reading or for writing. Who writes sets the
+agents of the project to work, and changes nothing of the project itself. A tile of the
+overview says at an own project whether it is private or shared, and at another one whose it
+is. A chat can go into each project in which its owner lets agents work, and the choice says
+whose each other project is. When an access ends, the server closes the live connections of
+that user. The page joins again and then knows no such project.
 
-`views/access.tsx` decides whether a page shows an act. A page view wraps its content in
 `views/access.tsx` decides whether a page shows an act. A page view wraps its content in
 `AccessTo`, and a module with an act asks there. A user who only reads sees who owns the
 project or the chat where a text field would stand. The server names the access with each
@@ -645,7 +646,19 @@ says there how far the coordinator is with it, when it can deal with it too. In 
 field the Enter key sends, and Shift with Enter makes a new line.
 
 A command on which a person decides is shown as a whole on every page. One with more than
-20 lines says how many it has.
+20 lines says how many it has. Only the owner decides on it. The page of a run and the page
+of a thread show it to everybody who reads them, and say to the others who decides.
+
+A question and a pause that waits for a person are shown to a user who only reads as well,
+without the field for the answer and the button. That holds on the page of a run, of a thread
+and of the console.
+
+Except on the page of a run, the lists of what waits are for those who may act. So a thread
+and the console take these cards from the run that works there. The field that shows how far
+that run is follows it for its agents alone, so the page opens no further connection.
+`views/followedRuns.ts` hands the agents to the page. A command on the page of a thread comes
+from there for everybody. A run does not tell since when it waits, so the card takes that from
+the list where the list holds the command.
 
 Beside the talk of the console stand at most ten of the threads at work. Those that wait for a
 person come first, then those that work. The page asks the server for ten threads of each

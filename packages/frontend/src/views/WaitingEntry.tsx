@@ -8,8 +8,7 @@ import { WaitingCommand, keyOf } from "./Commands";
 import { HeldEntry } from "./Held";
 import { MissingResult } from "./MissingResult";
 import { OnPoints } from "./OnPoints";
-import { Question } from "./Question";
-import { Time } from "./Time";
+import { AskedSince, Question } from "./Question";
 import { WaitingPause } from "./WaitingPause";
 
 /** What tells one entry from the others. The key empties the field for the next. */
@@ -65,11 +64,7 @@ export function WaitingEntry({ one, note, from = "all", short = false }: Props) 
   if (isPause(one)) return <WaitingPause pause={one} way={wayTo(one, from)} />;
   const asked = {
     way: wayTo(one, from),
-    since: (
-      <>
-        {one.agent} asks, since <Time value={one.since} />
-      </>
-    ),
+    since: <AskedSince agent={one.agent} at={one.since} />,
     note,
   };
   if (one.command !== null) {

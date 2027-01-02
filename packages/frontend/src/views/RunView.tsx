@@ -29,7 +29,7 @@ import {
 } from "./address";
 import { AgentCard } from "./AgentCard";
 import { AgentTree, nameAgents } from "./AgentTree";
-import { atWork, hasEnded, sayEnded } from "./atWork";
+import { asksAPerson, atWork, hasEnded, sayEnded } from "./atWork";
 import { useProjectOfPage } from "./chosen";
 import { Commands } from "./Commands";
 import { CommandsOf } from "./CommandsOf";
@@ -185,10 +185,6 @@ export function RunView({ runId, point }: Props) {
   );
 }
 
-function asksAPerson(agent: Agent): boolean {
-  return agent.commands.length > 0 || (agent.parent_id === null && agent.question !== null);
-}
-
 /** Who entered the run and when, and what the remote had when it began. */
 function Began({ run, whose }: { run: Run; whose: string | undefined }) {
   const { first, inside } = usePersons();
@@ -228,14 +224,18 @@ function Waiting({ timeline, picked, projectId }: WaitingProps) {
   const { agents, events, connected } = timeline;
   const names = nameAgents(agents);
   const root = agents.find((agent) => agent.parent_id === null);
-  const asks = agents.some(asksAPerson);
   const onTheWay = picked?.messages ?? [];
   const mayAct = useMay("operate");
+  const mayDecide = useMay("own");
+  // What asks is shown to everybody who reads the run. A text on its way is for those who
+  // may act.
+  const commands = agents.some((agent) => agent.commands.length > 0);
+  const own = mayAct && (root?.question != null || onTheWay.length > 0);
   return (
     <>
       <Connection connected={connected} known={events.length > 0} />
-      {mayAct && (asks || onTheWay.length > 0) && (
-        <Pinned label="Waiting for you">
+      {(agents.some(asksAPerson) || (mayAct && onTheWay.length > 0)) && (
+        <Pinned label={own || (commands && mayDecide) ? "Waiting for you" : "Waiting"}>
           {root !== undefined && root.question !== null && (
             // The key empties the field for the next question.
             <Question
@@ -248,7 +248,7 @@ function Waiting({ timeline, picked, projectId }: WaitingProps) {
           {agents.map((agent) => (
             <Commands key={agent.id} agent={agent} name={names.get(agent.id) ?? ""} />
           ))}
-          <OnTheWay messages={onTheWay} />
+          {mayAct && <OnTheWay messages={onTheWay} />}
         </Pinned>
       )}
     </>

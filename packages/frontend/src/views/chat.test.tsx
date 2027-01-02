@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import type { Chat, RunOfThread } from "../api/types";
@@ -9,10 +9,12 @@ import {
   aRun,
   aRunOf,
   aThread,
+  anAgent,
   join,
   settle,
   tell,
 } from "../live/fakeServer";
+import { FakeSocket } from "../live/fakeSocket";
 import { CHATS, NEW_CHAT, chatAddress, threadAddress } from "./address";
 
 let server: FakeServer;
@@ -363,4 +365,17 @@ test("the page of a run of a chat says whose chat it is", async () => {
 test("the page says so when the server knows no such chat", async () => {
   await open();
   expect(page().getByRole("alert").textContent).toBe("The server knows no chat with this id.");
+});
+
+test("the progress of a chat asks for the agents of its run alone", async () => {
+  give([aText(1, { state: "running", answer: null })]);
+  await open();
+  const socket = FakeSocket.ofRun("c1-1");
+  expect(socket.url).toMatch(/\/api\/live\/runs\/c1-1\?after=9007199254740991$/);
+  act(() => {
+    const agent = anAgent("one", null, { context_tokens: 1200 });
+    socket.send({ kind: "agent_changed", agent });
+  });
+  const progress = talk().getByRole("note", { name: "Progress of 1 reader" });
+  expect(progress.textContent).toContain("Context:");
 });

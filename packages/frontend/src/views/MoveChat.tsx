@@ -18,6 +18,8 @@ import {
   credentialOf,
   keepCredential,
 } from "./RepositoryChoice";
+import { usePersons } from "./persons";
+import type { Persons } from "./persons";
 import { whyNot as whyNotRepository } from "./repositoryRule";
 import { useSending } from "./sending";
 import "./chat.css";
@@ -52,7 +54,7 @@ export function MoveChat({ chat, cancel }: Props) {
       {all !== null && (
         <Where
           chat={chat}
-          projects={all.filter((one) => one.archived_at == null && mayAt(one, "own"))}
+          projects={all.filter((one) => one.archived_at == null && mayAt(one, "operate"))}
           cancel={cancel}
         />
       )}
@@ -60,7 +62,13 @@ export function MoveChat({ chat, cancel }: Props) {
   );
 }
 
+/** The name of a project in the choice. Two users can give theirs the same one. */
+function choiceOf({ name, owner }: Project, { inside, isOther }: Persons): string {
+  return isOther(owner) ? `${name}, of ${inside(owner)}` : name;
+}
+
 function Where({ chat, projects, cancel }: Props & { projects: Project[] }) {
+  const persons = usePersons();
   const [way, setWay] = useState<To | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [name, setName] = useState("");
@@ -117,7 +125,7 @@ function Where({ chat, projects, cancel }: Props & { projects: Project[] }) {
           label="Project"
           value={target?.id ?? ""}
           change={setPicked}
-          choices={projects.map((one) => [one.id, one.name] as const)}
+          choices={projects.map((one) => [one.id, choiceOf(one, persons)] as const)}
         />
       ) : (
         <>

@@ -1,9 +1,20 @@
 import type { Agent } from "../api/types";
+import { isForPerson } from "./whyPaused";
 
 const ENDS = new Set<Agent["state"]>(["finished", "failed", "stopped"]);
 
 export function hasEnded(agent: Agent): boolean {
   return ENDS.has(agent.state);
+}
+
+/** Whether something of an agent waits for a person: a command, or its question. */
+export function asksAPerson(agent: Agent): boolean {
+  return agent.commands.length > 0 || (agent.parent_id === null && agent.question !== null);
+}
+
+/** Whether an agent is paused until a person acts. */
+export function isPausedForPerson(agent: Agent): boolean {
+  return agent.state === "paused" && isForPerson(agent.pause_reason);
 }
 
 /** Why an agent gets no message any more. */

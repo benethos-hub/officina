@@ -754,7 +754,7 @@ test("a message to the coordinator stays in its field when the run ends", async 
   const message = "The flat rate is 6 euros.";
   give([aRunOf("talk", 1, { state: "running" })]);
   await open();
-  const socket = FakeSocket.to("/api/live/runs/talk-1?after=0");
+  const socket = FakeSocket.ofRun("talk-1");
   const coordinator = anAgent("one", null, { type: "coordinator" });
   act(() => {
     socket.send({ kind: "agent_changed", agent: coordinator });
@@ -1534,4 +1534,47 @@ test("a project that the server does not know is said", async () => {
   expect(page().getByRole("alert").textContent).toContain(
     "no project with this id",
   );
+});
+
+test("the field of a run asks for its agents alone and shows how far they are", async () => {
+  give([aRunOf("talk", 1, { state: "running" })]);
+  await open();
+  const socket = FakeSocket.ofRun("talk-1");
+  expect(socket.url).toMatch(/\/api\/live\/runs\/talk-1\?after=9007199254740991$/);
+  const agent = anAgent("one", null, { type: "coordinator", context_tokens: 1200 });
+  act(() => {
+    socket.send({ kind: "agent_changed", agent });
+  });
+  const progress = turn(1).getByRole("note", { name: "Progress of 1 coordinator" });
+  expect(progress.textContent).toContain("Context:");
+  expect(field("Message to 1 coordinator")).toBeTruthy();
+});
+
+test("one who reads the console sees what its coordinator asks", async () => {
+  server.gives.set("/api/projects/parking", aProject("parking", { access: "read" }));
+  give([aRunOf("talk", 1, { state: "running" })]);
+  await open();
+  const agent = anAgent("one", null, {
+    type: "coordinator",
+    state: "waiting",
+    question: "Which rate?",
+  });
+  act(() => {
+    FakeSocket.ofRun("talk-1").send({ kind: "agent_changed", agent });
+  });
+  const waits = within(page().getByRole("region", { name: "Waiting" }));
+  expect(waits.getByText("Which rate?")).toBeTruthy();
+  expect(waits.queryByRole("textbox")).toBeNull();
+  expect(turn(1).getByText("asks")).toBeTruthy();
+});
+
+test("the owner gets the questions of the console from the list alone", async () => {
+  give([aRunOf("talk", 1, { state: "running" })]);
+  await open();
+  const agent = anAgent("one", null, { state: "waiting", question: "Which rate?" });
+  act(() => {
+    FakeSocket.ofRun("talk-1").send({ kind: "agent_changed", agent });
+  });
+  expect(page().queryByRole("region", { name: "Waiting" })).toBeNull();
+  expect(page().queryByText("Which rate?")).toBeNull();
 });

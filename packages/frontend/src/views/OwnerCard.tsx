@@ -72,8 +72,8 @@ function HandOver({ project, owner, close }: HandOverProps) {
     <Form label="Hand the project over" send={give}>
       <NextOwner label="New owner" before={owner.id} picked={next} pick={setNext} />
       <p>
-        You can then read the project and change nothing in it, until the new owner ends that
-        access. Only the new owner can give the project back to you.
+        You keep writing access, until the new owner ends it. You can then set the agents to
+        work, and you change no setting. Only the new owner can give the project back to you.
       </p>
       {project.remote !== null && (
         <p>
