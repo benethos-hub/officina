@@ -3,7 +3,8 @@
 # each commit that the other side does not have yet: the names of its
 # files, its lines and its message. A commit can come from a clone without
 # the hooks, and git asks none of them for a rebase or for a branch that
-# is moved forward alone.
+# is moved forward alone. It reads the message of a tag too, since git
+# asks no hook when a tag is made.
 #
 # Deliberate bypass:      git push --no-verify
 
@@ -14,6 +15,20 @@ set -eu
 # its commit here, then both there. A commit of zeros is none.
 while read -r _ here _ there; do
     case "$here" in *[!0]*) ;; *) continue ;; esac
+
+    # A tag with a message is an object of its own, and it can lead to
+    # another one. The commit behind it can be on the other side already.
+    object=$here
+    kind=$(git cat-file -t "$object")
+    while [ "$kind" = tag ]; do
+        tag=$(git cat-file tag "$object")
+        # The message stands below the first empty line.
+        message=$(printf '%s\n' "$tag" | sed '1,/^$/d')
+        check_lines "$message" "lines of the message of a tag"
+        object=$(printf '%s\n' "$tag" | sed -n '1s/^object //p')
+        kind=$(git cat-file -t "$object")
+    done
+
     set -- "$1" "$here" --not --remotes="$1"
     if git cat-file -e "$there^{commit}" 2>/dev/null; then
         set -- "$@" "$there"

@@ -480,3 +480,30 @@ def test_a_push_reads_what_solved_a_conflict(other_side: Yard) -> None:
     other_side.stage("notes.txt", f"ghp_{MIXED}\n")
     other_side.git("commit", "--quiet", "--no-verify", "--message", "Merge the other")
     assert "look like a credential" in other_side.ask("push", "origin", "main").stderr
+
+
+def test_a_push_reads_the_message_of_a_tag(other_side: Yard) -> None:
+    """The commit behind the tag is on the other side already."""
+    other_side.git("tag", "--annotate", "--message", f"One\n\nghp_{MIXED}", "one")
+    # This one has a message that passes, and it leads to the other.
+    other_side.git("tag", "--annotate", "--message", "Two", "two", "one")
+    for name in ("one", "two"):
+        pushed = other_side.ask("push", "origin", name)
+        assert pushed.returncode != 0
+        said = "lines of the message of a tag look like a credential"
+        assert said in pushed.stderr
+    assert other_side.git("ls-remote", "--tags", "origin") == ""
+
+
+def test_an_ordinary_tag_is_pushed(other_side: Yard) -> None:
+    other_side.git("tag", "--annotate", "--message", "Ask ann@example.org.", "one")
+    other_side.git("tag", "--annotate", "--message", "", "no-message")
+    other_side.git("tag", "light")
+    other_side.git("push", "--quiet", "origin", "one", "no-message", "light")
+    there = other_side.git("ls-remote", "--tags", "--refs", "origin")
+    assert [line.rpartition("/")[2] for line in there.splitlines()] == [
+        "light",
+        "no-message",
+        "one",
+    ]
+    other_side.git("push", "--quiet", "origin", "--delete", "one")
