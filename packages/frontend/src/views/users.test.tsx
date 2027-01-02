@@ -210,6 +210,10 @@ test("the page of a user gives them a new one-time password", async () => {
 
 test("the role of another user changes with the own password", async () => {
   await open("#/users/u2");
+  expect(card("Administrator").getByText(/^No\./).textContent).toBe(
+    "No. This user works in their own projects and in those shared with them for" +
+      " writing, and does not manage users.",
+  );
   await press("Change whether this is an administrator");
   give([anAccount("u2", "Kim", { role: "administrator" })]);
   await prove("Make them an administrator");
